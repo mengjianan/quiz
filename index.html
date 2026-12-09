@@ -212,7 +212,7 @@ function bump(qid, correct) {
 
 // ---------- 视图 ----------
 const state = { view: "home", q: null };
-const NAV = [["home","首页","⌂"],["catalog","练习","✎"],["wrong","错题","⚑"],["stats","统计","▤"],["me","我","☰"],["jd","JD解析","📝"]];
+const NAV = [["home","首页","⌂"],["catalog","练习","✎"],["wrong","错题","⚑"],["stats","统计","▤"],["me","我","☰"]];
 function render() {
   // 入口登录门（auth 标志存 localStorage）
   if (!Store.get("auth", false)) {
@@ -416,7 +416,7 @@ async function home() {
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('apifree')">免费 API 额度 · 领 Key 福利</button>
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('links')">408 备考资料</button>
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('kp')">知识点 · 背诵</button>
-    <button class="btn" style="grid-column:1/-1" onclick="go('jd')">JD 解析 · 岗位匹配 / 面试 / 收入</button>
+    <button class="btn ghost" style="grid-column:1/-1" onclick="go('jd')">JD 解析 · 岗位匹配 / 面试 / 收入</button>
   </div></div>`;
   // ⑤ 错题本 + 模拟考试 并一行
   html += `<div class="card"><div class="grid2">
