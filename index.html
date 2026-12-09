@@ -2303,7 +2303,7 @@ function jdHistDel(id) {
 }
 
 // ---- 结果页状态与渲染 ----
-let JD_ST = { input: null, A: null, B: null, C: null, errors: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: null };
+let JD_ST = { input: null, A: null, B: null, C: null, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: null };
 const JD_TABS = [["analysis", "拆解与匹配"], ["interview", "面试题"], ["path", "路径与收入"], ["intro", "自我介绍"]];
 
 function jdItemHit(i) {
@@ -2332,19 +2332,21 @@ function jdScore() {
   return { overall: Math.max(0, Math.min(100, Math.round(overall))), dims, manual: JD_ST.manual };
 }
 
-function jdSectionState(k) { if (JD_ST[k]) return "ok"; if (JD_ST.errors[k]) return "err"; return "loading"; }
+function jdSectionState(k) { if (JD_ST[k]) return "ok"; if (JD_ST.errors[k]) return "err"; if (JD_ST.inflight[k]) return "loading"; return "missing"; }
 function jdSecCard(k, label) {
   const s = jdSectionState(k);
   if (s === "ok") return "";
   if (s === "err") return `<div class="jd-err"><b>${label}失败：</b>${esc(JD_ST.errors[k])}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('${k}')">重试这一路</button></div></div>`;
-  return `<div class="jd-loading"><span class="sp"></span>正在生成${label}…<span class="muted jd-el"></span></div>`;
+  if (s === "loading") return `<div class="jd-loading"><span class="sp"></span>正在生成${label}…<span class="muted jd-el"></span></div>`;
+  return `<div class="jd-err"><b>${label}还没有内容。</b>这一路没有生成成功（可能是上次请求被中断，或从历史记录打开时缺了这一部分）。<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('${k}')">重新获取这一路</button></div></div>`;
 }
 
 function jdScoreHtml() {
   const A = JD_ST.A;
   if (!A) {
     if (JD_ST.errors.A) return `<div class="card"><div class="jd-err"><b>岗位分析失败：</b>${esc(JD_ST.errors.A)}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('A')">重试</button></div></div></div>`;
-    return `<div class="card"><div class="jd-loading"><span class="sp"></span>正在分析岗位…<span class="muted jd-el"></span></div></div>`;
+    if (JD_ST.inflight.A) return `<div class="card"><div class="jd-loading"><span class="sp"></span>正在分析岗位…<span class="muted jd-el"></span></div></div>`;
+    return `<div class="card"><div class="jd-err"><b>岗位分析还没有内容。</b>这一路没有生成成功（可能是上次请求被中断，或从历史记录打开时缺了这一部分）。<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('A')">重新获取这一路</button></div></div></div>`;
   }
   const s = jdScore();
   const dimEntries = Object.entries(s.dims).filter(([k, v]) => k !== "综合" && isFinite(Number(v)));
@@ -2515,79 +2517,89 @@ function jdPaint() {
   jdElSync();
 }
 
-function jdSettledAll() { return ["A", "B", "C"].every(k => JD_ST[k] || JD_ST.errors[k]); }
-
 // B 路输出最长（10-12 题 × 答案），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
 function jdOpts(k) {
   if (k === "B") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
   return { maxTokens: 6000, timeout: 120000 };
 }
 
-async function jdRun(input, force) {
+// 单路请求：inflight 在出发前立起、finally 里拆掉，页面据此决定画转圈还是「重新获取」
+async function jdFetchOne(k, ctx) {
+  JD_ST.inflight[k] = true;
+  delete JD_ST.errors[k];
+  if (state.view === "jdResult") jdPaint();
+  try {
+    const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : promptC(ctx);
+    const r = await aiChatRetry(msgs, jdOpts(k));
+    if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
+    JD_ST[k] = r;
+  } catch (e) {
+    JD_ST.errors[k] = e.message || String(e);
+  } finally {
+    delete JD_ST.inflight[k];
+  }
+}
+
+function jdSaveHist(id, input) {
+  if (!(JD_ST.A || JD_ST.B || JD_ST.C)) return;
+  jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || (input.jd || "").split("\n")[0].slice(0, 40) || "未命名岗位", jd: input.jd, company: input.company, city: input.city, salary: input.salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
+}
+
+async function jdRun(input, force, fixId) {
   const { jd, company, city, salary } = input;
   const resume = Store.get("resume_text", "");
-  const id = jdHash(jd + "\u0000" + (company || "") + "\u0000" + (resume || ""));
-  if (!force) {
-    const cached = jdHistGet().find(x => x.id === id);
-    if (cached) {
-      JD_ST.A = cached.A; JD_ST.B = cached.B; JD_ST.C = cached.C;
-      JD_ST.loading = false; JD_ST.hitId = id; jdPaint(); return;
-    }
+  const id = fixId || jdHash(jd + "\u0000" + (company || "") + "\u0000" + (resume || ""));
+  JD_ST.hitId = id;
+  const cached = force ? null : jdHistGet().find(x => x.id === id);
+  if (cached) {
+    JD_ST.A = cached.A || null; JD_ST.B = cached.B || null; JD_ST.C = cached.C || null;
+    if (JD_ST.A && JD_ST.B && JD_ST.C) { JD_ST.loading = false; jdPaint(); return; }
   }
+  const need = ["A", "B", "C"].filter(k => !JD_ST[k] && !JD_ST.errors[k]);
+  if (!need.length) { JD_ST.loading = false; jdPaint(); return; }
   if (!aiReady()) {
     JD_ST.loading = false;
-    JD_ST.errors = { A: "尚未配置 AI 接口，去「我 → AI 接口与简历设置」填写", B: "同上", C: "同上" };
+    need.forEach(k => { JD_ST.errors[k] = "尚未配置 AI 接口，去「我 → AI 接口与简历设置」填写"; });
     jdPaint(); return;
   }
-  JD_ST.loading = true; JD_ST.errors = {}; jdPaint();
   const ctx = { jd, company, city, salary, resume };
   const tokStart = tokUsed();
-  await Promise.all([["A", promptA(ctx)], ["B", promptB(ctx)], ["C", promptC(ctx)]].map(async ([k, msgs]) => {
-    try {
-      const r = await aiChatRetry(msgs, jdOpts(k));
-      if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
-      JD_ST[k] = r;
-    } catch (e) { JD_ST.errors[k] = e.message || String(e); }
-    JD_ST.loading = !jdSettledAll();
+  JD_ST.loading = true;
+  jdPaint();
+  try {
+    await Promise.all(need.map(k => jdFetchOne(k, ctx)));
+  } finally {
+    JD_ST.loading = false;
+    JD_ST.hitId = id;
+    if (JD_ST.A && JD_ST.B && JD_ST.C) {
+      const d = tokUsed() - tokStart;
+      if (d > 0) Store.set("tok_per_parse", Math.round(d));
+    }
+    jdSaveHist(id, input);
     if (state.view === "jdResult") jdPaint();
-  }));
-  JD_ST.loading = false;
-  JD_ST.hitId = id;
-  if (JD_ST.A && JD_ST.B && JD_ST.C) {
-    const d = tokUsed() - tokStart;
-    if (d > 0) Store.set("tok_per_parse", Math.round(d));
   }
-  if (JD_ST.A || JD_ST.B || JD_ST.C) {
-    jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || jd.split("\n")[0].slice(0, 40) || "未命名岗位", jd, company, city, salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
-  }
-  if (state.view === "jdResult") jdPaint();
 }
 
 async function jdRetry(k) {
   const inp = JD_ST.input;
-  const ctx = { jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, resume: Store.get("resume_text", "") };
-  delete JD_ST.errors[k];
+  if (!inp) return;
+  const id = JD_ST.hitId || jdHash(inp.jd + "\u0000" + (inp.company || "") + "\u0000" + (Store.get("resume_text", "") || ""));
+  JD_ST.hitId = id;
   JD_ST.loading = true;
   jdPaint();
-  const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : promptC(ctx);
   try {
-    const r = await aiChatRetry(msgs, jdOpts(k));
-    if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
-    JD_ST[k] = r;
-  } catch (e) { JD_ST.errors[k] = e.message || String(e); }
-  JD_ST.loading = !jdSettledAll();
-  if (JD_ST.A || JD_ST.B || JD_ST.C) {
-    const id = JD_ST.hitId || jdHash(inp.jd + "\u0000" + (inp.company || "") + "\u0000" + (Store.get("resume_text", "") || ""));
-    JD_ST.hitId = id;
-    jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || inp.jd.split("\n")[0].slice(0, 40) || "未命名岗位", jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
+    await jdFetchOne(k, { jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, resume: Store.get("resume_text", "") });
+  } finally {
+    JD_ST.loading = ["A", "B", "C"].some(x => JD_ST.inflight[x]);
+    jdSaveHist(id, inp);
+    if (state.view === "jdResult") jdPaint();
   }
-  if (state.view === "jdResult") jdPaint();
 }
 
 function jdRerun() {
   const input = JD_ST.input;
   JD_ST.A = JD_ST.B = JD_ST.C = null;
-  JD_ST.errors = {}; JD_ST.overrides = {}; JD_ST.manual = false;
+  JD_ST.errors = {}; JD_ST.inflight = {}; JD_ST.overrides = {}; JD_ST.manual = false;
   jdPaint();
   jdRun(input, true);
 }
@@ -2602,12 +2614,14 @@ async function jdResult(arg) {
   if (arg && arg.id) {
     const rec = jdHistGet().find(x => x.id === arg.id);
     if (!rec) { $("#main").innerHTML = `<div class="card muted">记录不存在或已删除。</div>`; return; }
-    JD_ST = { input: { jd: rec.jd, company: rec.company, city: rec.city, salary: rec.salary }, A: rec.A, B: rec.B, C: rec.C, errors: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: rec.id };
+    JD_ST = { input: { jd: rec.jd, company: rec.company, city: rec.city, salary: rec.salary }, A: rec.A, B: rec.B, C: rec.C, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: rec.id };
     jdPaint();
+    // 旧记录可能缺路（上次被中断），缺哪路就补哪路，否则那一路永远没有内容
+    if (!(rec.A && rec.B && rec.C)) await jdRun(JD_ST.input, false, rec.id);
     return;
   }
   const input = arg || { jd: "", company: "", city: "", salary: "" };
-  JD_ST = { input, A: null, B: null, C: null, errors: {}, loading: true, tab: "analysis", overrides: {}, manual: false, hitId: null };
+  JD_ST = { input, A: null, B: null, C: null, errors: {}, inflight: {}, loading: true, tab: "analysis", overrides: {}, manual: false, hitId: null };
   jdPaint();
   await jdRun(input, false);
 }
