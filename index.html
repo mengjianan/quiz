@@ -105,6 +105,49 @@ table.mini td:last-child{text-align:right;color:var(--sub)}
 #pad .ph button{border:1px solid var(--line);background:#fff;border-radius:6px;font-size:12px;padding:3px 10px;cursor:pointer;color:var(--fg)}
 #pad canvas{flex:1;display:block;background:#fff;touch-action:none;cursor:crosshair}
 #pad .grip{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;z-index:2;background:linear-gradient(135deg,transparent 50%,#bbb 50%);border-top-left-radius:4px;touch-action:none}
+/* JD 解析 */
+.jd-score{font-size:54px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.jd-score small{font-size:18px;font-weight:500;color:var(--sub)}
+.jd-dim{margin:9px 0}
+.jd-dim .hd{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin:0 0 12px;overflow-x:auto}
+.tabs button{flex:0 0 auto;background:none;border:none;padding:11px 14px;font-size:14px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--fg);font-weight:600;border-bottom-color:var(--acc)}
+.mi{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
+.mi .bx{flex:0 0 20px;height:20px;border:1.5px solid var(--line);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:12px;margin-top:1px;color:transparent}
+.mi.hit .bx{background:var(--ok);border-color:var(--ok);color:#fff}
+.mi.miss .bx{background:var(--bad);border-color:var(--bad);color:#fff}
+.mi .body{flex:1}
+.mi .ev{font-size:12px;color:var(--sub);margin-top:2px}
+.sk{border-left:2px solid var(--line);padding-left:10px;margin:11px 0}
+.sk b{font-size:14px}
+.sk .d{font-size:13px;color:var(--sub);margin-top:3px;white-space:pre-wrap}
+.flow-step{display:flex;gap:10px;margin:9px 0}
+.flow-step .n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+.flow-step .c{flex:1;font-size:14px}
+.flow-step .c .d{font-size:12px;color:var(--sub);margin-top:2px}
+.qcard{border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}
+.qcard .q{font-weight:600;font-size:14px}
+.qcard .t{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 6px;margin-left:6px}
+.qcard .a{font-size:13px;color:var(--sub);margin-top:7px;white-space:pre-wrap}
+.lvl{display:flex;gap:10px;margin:11px 0;align-items:flex-start}
+.lvl .dot{flex:0 0 10px;height:10px;border-radius:50%;background:var(--acc);margin-top:6px}
+.lvl .c{flex:1}
+.inc-bar{display:flex;align-items:center;gap:9px;margin:6px 0;font-size:13px}
+.inc-bar .lb{flex:0 0 58px;color:var(--sub)}
+.inc-bar .tr{flex:1;height:16px;background:var(--bg);border-radius:4px;overflow:hidden}
+.inc-bar .tr i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.inc-bar .vl{flex:0 0 84px;text-align:right;font-variant-numeric:tabular-nums}
+.jd-loading{display:flex;align-items:center;gap:10px;padding:14px 16px;font-size:14px;color:var(--sub)}
+.jd-loading .sp{flex:0 0 16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.jd-err{border:1px solid var(--bad);background:var(--badbg);border-radius:8px;padding:11px 13px;margin:10px 0;font-size:13px}
+.jd-err b{color:var(--bad)}
+.histrow{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.histrow .c{flex:1;min-width:0}
+.histrow .c .t{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.histrow .c .m{font-size:12px;color:var(--sub)}
+.histrow .del{flex:0 0 auto;color:var(--sub);font-size:18px;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -169,7 +212,7 @@ function bump(qid, correct) {
 
 // ---------- 视图 ----------
 const state = { view: "home", q: null };
-const NAV = [["home","首页","⌂"],["catalog","练习","✎"],["wrong","错题","⚑"],["stats","统计","▤"],["me","我","☰"]];
+const NAV = [["home","首页","⌂"],["catalog","练习","✎"],["wrong","错题","⚑"],["stats","统计","▤"],["me","我","☰"],["jd","JD解析","📝"]];
 function render() {
   // 入口登录门（auth 标志存 localStorage）
   if (!Store.get("auth", false)) {
@@ -191,13 +234,13 @@ function render() {
   // nav
   $("#nav").innerHTML = NAV.map(([v,t,ic]) =>
     `<a href="#" class="${state.view===v||(v==="catalog"&&["quiz","mock","report","catalog2"].includes(state.view))?"on":""}" onclick="go('${v}')"><span class="ic">${ic}</span>${t}</a>`).join("");
-  ({ home, catalog, catalog2, quiz, wrong, stats, me, mock, report, quizMock, links, hotspot, exams, kp, gh: ghrank, ai: aihot, apifree })[state.view](state.arg);
+  ({ home, catalog, catalog2, quiz, wrong, stats, me, mock, report, quizMock, links, hotspot, exams, kp, gh: ghrank, ai: aihot, apifree,
+     jd: jdHome, jdInput, jdResult, settings, resumePage })[state.view](state.arg);
   window.scrollTo(0, 0);
 }
 function login() {
   const v = document.getElementById("pwd").value;
-  if (v === LOGIN_PWD) { Store.set("auth", true); state.view = "home"; render(); }
-  else document.getElementById("pwderr").textContent = "密码不对";
+  if (v === LOGIN_PWD) { Store.set("auth", true); state.view = "home"; render(); }  else document.getElementById("pwderr").textContent = "密码不对";
 }
 function logout() { Store.set("auth", false); render(); }
 
@@ -373,6 +416,7 @@ async function home() {
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('apifree')">免费 API 额度 · 领 Key 福利</button>
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('links')">408 备考资料</button>
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('kp')">知识点 · 背诵</button>
+    <button class="btn" style="grid-column:1/-1" onclick="go('jd')">JD 解析 · 岗位匹配 / 面试 / 收入</button>
   </div></div>`;
   // ⑤ 错题本 + 模拟考试 并一行
   html += `<div class="card"><div class="grid2">
@@ -696,6 +740,7 @@ function me() {
   $("#main").innerHTML = `
   <div class="card">
     <div class="muted">数据全部保存在本浏览器，换设备可导出/导入备份。</div>
+    <button class="btn ghost block" style="margin-top:12px" onclick="go('settings')">AI 接口与简历设置</button>
     <div class="grid2" style="margin-top:12px">
       <button class="btn ghost" onclick="exportData()">导出数据</button>
       <button class="btn ghost" onclick="document.getElementById('impfile').click()">导入数据</button>
@@ -1550,6 +1595,575 @@ async function exams() {
 }
 // 启动：idmap 迁移（文件名英文化后旧做题进度自动换新 ID），再渲染
 (async () => { try { await migrateIds(); } catch (e) {} render(); })();
+
+// ================= JD 解析模块 =================
+const JD_SYS = "你是资深技术招聘官兼职业规划顾问。严格遵守用户要求的 JSON 结构，只输出 JSON 本体，不要 markdown 代码块，不要任何解释文字。";
+
+// ---- AI 配置 ----
+function aiCfg() {
+  return {
+    base: (Store.get("ai_base", "") || "").replace(/\/+$/, ""),
+    model: Store.get("ai_model", "") || "",
+    key: Store.get("ai_key", "") || ""
+  };
+}
+function aiReady() { const c = aiCfg(); return !!(c.base && c.model && c.key); }
+
+// ---- 请求层：90s 超时，网络/5xx/429 重试一次 ----
+async function aiChat(messages, opt = {}) {
+  const c = aiCfg();
+  if (!c.base || !c.model || !c.key) throw new Error("尚未配置 AI 接口（base_url / 模型名 / Key）");
+  const url = /\/chat\/completions$/.test(c.base) ? c.base : c.base + "/chat/completions";
+  const timeout = opt.timeout || 90000;
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeout);
+  let r;
+  try {
+    r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + c.key },
+      body: JSON.stringify({ model: c.model, messages, temperature: 0.4, max_tokens: opt.maxTokens || 4000 }),
+      signal: ac.signal
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    if (e.name === "AbortError") { const err = new Error("请求超时（" + Math.round(timeout / 1000) + "s）"); err.__retryable = true; throw err; }
+    const err = new Error("网络错误：" + (e.message || e)); err.__retryable = true; throw err;
+  }
+  clearTimeout(timer);
+  if (!r.ok) {
+    let msg = "HTTP " + r.status;
+    try { const j = await r.json(); msg = (j.error && j.error.message) || j.message || msg; } catch {}
+    const err = new Error("接口错误（" + r.status + "）：" + msg);
+    err.__retryable = r.status === 429 || r.status >= 500;
+    throw err;
+  }
+  const j = await r.json();
+  const text = (((j.choices || [])[0] || {}).message || {}).content || "";
+  if (!text) throw new Error("接口返回空内容");
+  return parseJSONLoose(text);
+}
+function parseJSONLoose(text) {
+  let s = String(text).trim();
+  s = s.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+  try { return JSON.parse(s); } catch {}
+  const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a >= 0 && b > a) { try { return JSON.parse(s.slice(a, b + 1)); } catch {} }
+  return { __raw: s };
+}
+async function aiChatRetry(messages, opt = {}) {
+  try { return await aiChat(messages, opt); }
+  catch (e) { if (e.__retryable) return await aiChat(messages, opt); throw e; }
+}
+
+// ---- 提示词 A：拆解 + 匹配 + 自我介绍 ----
+function promptA(ctx) {
+  const resumeBlock = ctx.resume
+    ? "\n候选人简历：\n" + ctx.resume
+    : "\n（候选人未提供简历。match_items 的 hit 一律 false，并在 gaps 里说明“未提供简历，无法精确匹配”。）";
+  return [
+    { role: "system", content: JD_SYS },
+    { role: "user", content:
+`分析下面岗位，输出严格 JSON。
+
+岗位描述：
+${ctx.jd}
+${ctx.company ? "\n公司简介：\n" + ctx.company : ""}
+${ctx.city ? "\n城市：" + ctx.city : ""}
+${ctx.salary ? "\n招聘薪资：" + ctx.salary : ""}
+${resumeBlock}
+
+JSON 结构（字段名必须一致）：
+{
+  "role": "岗位名称",
+  "base_skills": [{"name":"术语/知识点","what":"一句话名词解释","why":"为什么工作中要懂"}],
+  "deep_skills": [{"name":"技能","how":"实际工作怎么做，含工具/命令/量级","pitfall":"常见坑"}],
+  "workflow": [{"step":"步骤","detail":"这一步产出什么、用什么工具"}],
+  "match_items": [{"req":"岗位要求","hit":true,"evidence":"简历中的依据；无简历写'无简历'"}],
+  "dims": {"技术匹配":0,"经验匹配":0,"项目匹配":0,"行业匹配":0,"综合":0},
+  "self_intro": "250-350字中文自我介绍，第一人称，可直接面试开场",
+  "gaps": ["最关键的3-5个缺口，每条一句话"],
+  "advice": ["未来4-8周可执行行动，3-5条，具体到学什么/做什么项目"]
+}
+要求：base_skills 6-10 条；deep_skills 5-8 条；workflow 5-8 步；match_items 10-14 条；dims 全部 0-100 整数。` }
+  ];
+}
+
+// ---- 提示词 B：面试题 ----
+function promptB(ctx) {
+  return [
+    { role: "system", content: JD_SYS },
+    { role: "user", content:
+`针对下面岗位，生成面试官最可能提的问题，输出严格 JSON。
+
+岗位描述：
+${ctx.jd}
+${ctx.company ? "\n公司简介：\n" + ctx.company : ""}
+${ctx.resume ? "\n候选人简历：\n" + ctx.resume : ""}
+
+{
+  "questions": [{"q":"问题原文","type":"基础|深度|场景|行为","points":["考察点1","考察点2"],"answer":"参考答案150-300字，分点讲清"}]
+}
+共 12-15 题，至少 4 道场景题（给真实业务情境问你怎么做）、3 道深度题。` }
+  ];
+}
+
+// ---- 提示词 C：路径 + 前景 + 收入 ----
+function promptC(ctx) {
+  return [
+    { role: "system", content: JD_SYS },
+    { role: "user", content:
+`针对下面岗位，做职业路径与收入分析，输出严格 JSON。
+
+岗位描述：
+${ctx.jd}
+${ctx.company ? "\n公司简介：\n" + ctx.company : ""}
+${ctx.city ? "\n城市：" + ctx.city : ""}
+${ctx.salary ? "\n招聘薪资：" + ctx.salary : ""}
+
+{
+  "levels": [{"title":"职级","years":"典型年限","require":"这一级需要的能力","signal":"升到下一级的信号/跳槽节点"}],
+  "outlets": ["3-5 个转型出口（架构/管理/产品/创业等），每条一句"],
+  "outlook": {"summary":"一句话结论","optimistic":"乐观情景80字","neutral":"中性情景80字","pessimistic":"悲观情景80字","factors":["影响前景的因素4-6条"],"verify":["3条可自行验证的方法，如查什么数据"],"asof":"2026-12"},
+  "income": {"buckets":[{"range":"0-1年","min":0,"max":0},{"range":"1-3年","min":0,"max":0},{"range":"3-5年","min":0,"max":0},{"range":"5-8年","min":0,"max":0}],"city_factor":1.0,"caveat":"数据口径与不确定性说明，明确这是估算"}
+}
+levels 4-5 级；income.buckets 的 min/max 是整数，单位 K/月。` }
+  ];
+}
+
+// ---- 设置页 ----
+function settings() {
+  header("AI 设置", "me");
+  const c = aiCfg();
+  const res = Store.get("resume_text", "");
+  $("#main").innerHTML = `
+    <div class="card">
+      <h2>接口地址 base_url</h2>
+      <input type="text" id="s_base" placeholder="https://api.deepseek.com/v1" value="${esc(c.base)}">
+      <div class="muted" style="margin:6px 0 16px">OpenAI 兼容接口，填到 /v1 为止，程序自动拼 /chat/completions</div>
+      <h2>模型名</h2>
+      <input type="text" id="s_model" placeholder="deepseek-chat / glm-5 / gpt-4o-mini" value="${esc(c.model)}">
+      <div class="muted" style="margin:6px 0 16px">按你的服务商实际支持的模型名填</div>
+      <h2>API Key</h2>
+      <input type="password" id="s_key" placeholder="sk-..." value="${esc(c.key)}">
+      <div class="muted" style="margin:6px 0 18px">Key 只存在本机浏览器 localStorage，不会上传到任何服务器</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" style="flex:1" onclick="saveAI()">保存</button>
+        <button class="btn ghost" style="flex:1" onclick="testAI()">测试连通</button>
+      </div>
+      <div id="s_msg" class="muted" style="margin-top:12px;min-height:20px"></div>
+    </div>
+    <div class="card">
+      <h2>简历</h2>
+      <div class="muted" style="margin-bottom:12px">${res ? "已导入，约 " + res.length + " 字。匹配度会更准。" : "未导入（可选）。导入后匹配度与自我介绍更准。"}</div>
+      <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
+    </div>
+    <div class="muted" style="margin:0 16px 20px">提示：deepseek / 硅基流动 / 通义 / glm 等 OpenAI 兼容服务都能用。费用按 token 计，一次解析约几厘到几分钱。</div>`;
+}
+function saveAI(silent) {
+  const base = (document.getElementById("s_base").value || "").trim().replace(/\/+$/, "");
+  const model = (document.getElementById("s_model").value || "").trim();
+  const key = (document.getElementById("s_key").value || "").trim();
+  Store.set("ai_base", base); Store.set("ai_model", model); Store.set("ai_key", key);
+  if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "已保存"; m.style.color = "var(--ok)"; } }
+}
+async function testAI() {
+  const m = document.getElementById("s_msg");
+  saveAI(true);
+  if (!aiReady()) { m.textContent = "先填完整 base_url / 模型名 / Key"; m.style.color = "var(--bad)"; return; }
+  m.textContent = "测试中…"; m.style.color = "var(--sub)";
+  try {
+    const r = await aiChat([{ role: "user", content: "只回复两个字：可用" }], { timeout: 30000, maxTokens: 16 });
+    m.textContent = "✓ 连通正常" + ((r && r.__raw) ? "（返回非 JSON，但接口可用）" : "");
+    m.style.color = "var(--ok)";
+  } catch (e) { m.textContent = "✗ " + (e.message || e); m.style.color = "var(--bad)"; }
+}
+
+// ---- 简历页 ----
+function resumePage() {
+  header("简历", "settings");
+  const txt = Store.get("resume_text", "");
+  $("#main").innerHTML = `
+    <div class="card">
+      <h2>粘贴简历全文</h2>
+      <textarea id="resume_txt" rows="14" placeholder="教育、工作经历、项目、技能…">${esc(txt)}</textarea>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn" style="flex:1" onclick="saveResume()">保存</button>
+        <button class="btn ghost" style="flex:1" onclick="document.getElementById('resume_file').click()">导入 JSON</button>
+      </div>
+      <input type="file" id="resume_file" accept=".json,application/json" style="display:none" onchange="importResume(this)">
+      <div class="muted" style="margin-top:12px">支持粘贴纯文本，或导入 magicv 等 JSON 简历（自动提取文字）</div>
+    </div>
+    <div class="card"><button class="btn ghost block" style="color:var(--bad);border-color:var(--bad)" onclick="if(confirm('清空简历？')){Store.set('resume_text','');render()}">清空简历</button></div>`;
+}
+function saveResume() {
+  const t = (document.getElementById("resume_txt").value || "").trim();
+  Store.set("resume_text", t);
+  alert(t ? "已保存（" + t.length + " 字）" : "已清空");
+}
+function importResume(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    let text = "";
+    try { text = jsonToResumeText(JSON.parse(fr.result)); } catch { text = String(fr.result || ""); }
+    if (!text.trim()) { alert("没从文件里提取到文字"); return; }
+    const ta = document.getElementById("resume_txt");
+    if (ta) ta.value = text;
+    Store.set("resume_text", text);
+    alert("导入成功，提取 " + text.length + " 字");
+  };
+  fr.readAsText(f);
+}
+function jsonToResumeText(j) {
+  const out = []; const seen = new Set();
+  function walk(v, k) {
+    if (v == null) return;
+    if (typeof v === "string" || typeof v === "number") {
+      const s = String(v).trim();
+      if (s && !seen.has(s)) { seen.add(s); out.push(k ? k + "：" + s : s); }
+    } else if (Array.isArray(v)) { v.forEach(x => walk(x, "")); }
+    else if (typeof v === "object") {
+      for (const kk of Object.keys(v)) {
+        if (/(id|url|avatar|photo|color|width|height|icon|logo|font|style|src|href)/i.test(kk)) continue;
+        walk(v[kk], kk);
+      }
+    }
+  }
+  walk(j, "");
+  return out.join("\n");
+}
+
+// ---- JD 首页（入口 + 历史） ----
+function jdHome() {
+  header("JD解析");
+  const hist = jdHistGet();
+  $("#main").innerHTML = `
+    <div class="card">
+      <div style="font-size:15px;font-weight:600;margin-bottom:6px">粘贴岗位 JD，自动解析</div>
+      <div class="muted" style="margin-bottom:14px">拆解岗位要求（基础/深度知识点、工作流程）· 匹配度分析 · 面试题 · 发展路径与收入曲线 · 自我介绍</div>
+      <button class="btn block" onclick="go('jdInput')">开始解析新岗位</button>
+      <button class="btn ghost block" style="margin-top:10px" onclick="go('settings')">${aiReady() ? "AI 已配置 · 修改设置" : "先配置 AI 接口（必填）"}</button>
+    </div>
+    ${hist.length ? `<h2>历史解析（${hist.length}）</h2><div class="card" style="padding:0;overflow:hidden">${hist.map(h => `
+      <div class="histrow" onclick="go('jdResult',{id:'${h.id}'})">
+        <div class="c"><div class="t">${esc(h.title || "未命名岗位")}</div><div class="m">${esc(h.city || "")} ${h.ts ? new Date(h.ts).toLocaleDateString() : ""}${h.A && h.A.dims ? " · 综合 " + Math.round(Number(h.A.dims.综合) || 0) + "分" : ""}</div></div>
+        <span class="del" onclick="event.stopPropagation();jdHistDel('${h.id}')">✕</span>
+      </div>`).join("")}</div>` : `<div class="card muted">还没有解析记录。</div>`}`;
+}
+
+// ---- JD 输入页 ----
+function jdInput() {
+  header("JD 输入", "jd");
+  const cities = ["北京","上海","广州","深圳","杭州","成都","武汉","南京","西安","重庆","苏州","天津","长沙","郑州","青岛","东莞","宁波","佛山","合肥","厦门"];
+  const jd = Store.get("jd_current", "");
+  const company = Store.get("company_current", "");
+  const city = Store.get("city_current", "");
+  const salary = Store.get("salary_current", "");
+  $("#main").innerHTML = `
+    <div class="card">
+      <h2>岗位描述（必填）</h2>
+      <textarea id="jd" rows="8" placeholder="粘贴完整 JD：岗位职责、任职要求…">${esc(jd)}</textarea>
+      <div class="muted" style="margin:6px 0 16px">从招聘网站把岗位描述整段粘进来</div>
+      <h2>公司简介（可选）</h2>
+      <textarea id="company" rows="4" placeholder="公司业务、规模、发展阶段…">${esc(company)}</textarea>
+      <div class="muted" style="margin:6px 0 16px">填了匹配度与前景判断更准</div>
+      <h2>工作城市</h2>
+      <select id="city"><option value="">请选择</option>${cities.map(c => `<option value="${c}" ${c === city ? "selected" : ""}>${c}</option>`).join("")}</select>
+      <h2 style="margin-top:16px">薪资样本（可选校准）</h2>
+      <input type="text" id="salary" placeholder="例如 15-25K/月" value="${esc(salary)}">
+      <div class="muted" style="margin:6px 0 20px">用于收入曲线校准</div>
+      <div style="display:flex;gap:10px">
+        <button class="btn" style="flex:1" onclick="submitJD()">开始解析</button>
+        <button class="btn ghost" style="flex:1" onclick="clearJD()">清空</button>
+      </div>
+      ${aiReady() ? "" : `<div class="muted" style="margin-top:12px;color:var(--bad)">尚未配置 AI 接口，<a href="#" class="link" style="text-decoration:underline" onclick="go('settings');return false">去设置</a></div>`}
+    </div>`;
+  const jdEl = document.getElementById("jd"), companyEl = document.getElementById("company"), cityEl = document.getElementById("city"), salaryEl = document.getElementById("salary");
+  jdEl.addEventListener("input", () => Store.set("jd_current", jdEl.value));
+  companyEl.addEventListener("input", () => Store.set("company_current", companyEl.value));
+  cityEl.addEventListener("change", () => Store.set("city_current", cityEl.value));
+  salaryEl.addEventListener("input", () => Store.set("salary_current", salaryEl.value));
+}
+function submitJD() {
+  const jd = document.getElementById("jd").value.trim();
+  const company = document.getElementById("company").value.trim();
+  const city = document.getElementById("city").value;
+  const salary = document.getElementById("salary").value.trim();
+  if (!jd) { alert("请粘贴岗位描述"); return; }
+  if (jd.length < 40 && !confirm("JD 内容较短，匹配分析可能不准，仍要继续？")) return;
+  Store.set("jd_current", jd); Store.set("company_current", company); Store.set("city_current", city); Store.set("salary_current", salary);
+  go("jdResult", { jd, company, city, salary });
+}
+function clearJD() {
+  ["jd_current", "company_current", "city_current", "salary_current"].forEach(k => Store.set(k, ""));
+  jdInput();
+}
+
+// ---- 历史与缓存 ----
+function jdHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+function jdHistGet() { return Store.get("jd_hist", []); }
+function jdHistSave(entry) {
+  const h = jdHistGet().filter(x => x.id !== entry.id);
+  h.unshift(entry);
+  Store.set("jd_hist", h.slice(0, 20));
+}
+function jdHistDel(id) {
+  if (!confirm("删除这条解析记录？")) return;
+  Store.set("jd_hist", jdHistGet().filter(x => x.id !== id));
+  go("jd");
+}
+
+// ---- 结果页状态与渲染 ----
+let JD_ST = { input: null, A: null, B: null, C: null, errors: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: null };
+const JD_TABS = [["analysis", "拆解与匹配"], ["interview", "面试题"], ["path", "路径与收入"], ["intro", "自我介绍"]];
+
+function jdItemHit(i) {
+  if (i in JD_ST.overrides) return JD_ST.overrides[i];
+  const it = JD_ST.A && JD_ST.A.match_items && JD_ST.A.match_items[i];
+  return !!(it && it.hit === true);
+}
+function jdToggleMatch(i) {
+  if (!JD_ST.A || !JD_ST.A.match_items) return;
+  JD_ST.overrides[i] = !jdItemHit(i);
+  JD_ST.manual = true;
+  jdPaint();
+}
+function jdResetManual() { JD_ST.overrides = {}; JD_ST.manual = false; jdPaint(); }
+
+function jdScore() {
+  const A = JD_ST.A || {};
+  const items = Array.isArray(A.match_items) ? A.match_items : [];
+  const dims = (A.dims && typeof A.dims === "object") ? { ...A.dims } : {};
+  let overall = Number(dims.综合);
+  if (JD_ST.manual && items.length) {
+    overall = Math.round(items.filter((_, i) => jdItemHit(i)).length / items.length * 100);
+    dims.综合 = overall;
+  }
+  if (!isFinite(overall)) overall = items.length ? Math.round(items.filter(it => it.hit).length / items.length * 100) : 0;
+  return { overall: Math.max(0, Math.min(100, Math.round(overall))), dims, manual: JD_ST.manual };
+}
+
+function jdSectionState(k) { if (JD_ST[k]) return "ok"; if (JD_ST.errors[k]) return "err"; return "loading"; }
+function jdSecCard(k, label) {
+  const s = jdSectionState(k);
+  if (s === "ok") return "";
+  if (s === "err") return `<div class="jd-err"><b>${label}失败：</b>${esc(JD_ST.errors[k])}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('${k}')">重试这一路</button></div></div>`;
+  return `<div class="jd-loading"><span class="sp"></span>正在生成${label}…</div>`;
+}
+
+function jdScoreHtml() {
+  const A = JD_ST.A;
+  if (!A) {
+    if (JD_ST.errors.A) return `<div class="card"><div class="jd-err"><b>岗位分析失败：</b>${esc(JD_ST.errors.A)}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('A')">重试</button></div></div></div>`;
+    return `<div class="card"><div class="jd-loading"><span class="sp"></span>正在分析岗位…</div></div>`;
+  }
+  const s = jdScore();
+  const dimEntries = Object.entries(s.dims).filter(([k, v]) => k !== "综合" && isFinite(Number(v)));
+  return `<div class="card">
+    <div style="display:flex;align-items:flex-end;gap:12px;margin-bottom:6px">
+      <div class="jd-score">${s.overall}<small>分</small></div>
+      <div style="padding-bottom:8px"><div style="font-weight:600">${esc(A.role || "岗位匹配度")}</div><div class="muted">${s.manual ? "手动校准" : "AI 评估"}</div></div>
+    </div>
+    ${dimEntries.map(([k, v]) => { const n = Math.max(0, Math.min(100, Math.round(Number(v) || 0))); return `<div class="jd-dim"><div class="hd"><span>${esc(k)}</span><span>${n}</span></div><div class="bar"><i style="width:${n}%"></i></div></div>`; }).join("")}
+    ${s.manual ? `<button class="btn ghost block" style="margin-top:8px" onclick="jdResetManual()">恢复 AI 原始评分</button>` : ""}
+  </div>`;
+}
+
+function jdMatchHtml(A) {
+  const items = Array.isArray(A.match_items) ? A.match_items : [];
+  if (!items.length) return `<div class="muted">无匹配明细</div>`;
+  return `<div class="muted" style="margin-bottom:6px">点击可手动改判，分数实时重算</div>` + items.map((it, i) => {
+    const hit = jdItemHit(i);
+    return `<div class="mi ${hit ? "hit" : "miss"}" onclick="jdToggleMatch(${i})">
+      <span class="bx">${hit ? "✓" : "✕"}</span>
+      <div class="body"><div>${esc(it.req || "")}</div>${it.evidence ? `<div class="ev">${esc(it.evidence)}</div>` : ""}</div>
+    </div>`;
+  }).join("");
+}
+
+function jdAnalysisHtml() {
+  let h = jdSecCard("A", "岗位拆解与匹配");
+  const A = JD_ST.A;
+  if (!A) return h;
+  if (Array.isArray(A.match_items) && A.match_items.length) h += `<h2>匹配明细</h2><div class="card">${jdMatchHtml(A)}</div>`;
+  if (Array.isArray(A.base_skills) && A.base_skills.length) h += `<h2>基础掌握（名词层面）</h2><div class="card">${A.base_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.what || "")}${s.why ? "\n为什么：" + esc(s.why) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(A.deep_skills) && A.deep_skills.length) h += `<h2>深度掌握（实际怎么操作）</h2><div class="card">${A.deep_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.how || "")}${s.pitfall ? "\n坑：" + esc(s.pitfall) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(A.workflow) && A.workflow.length) h += `<h2>工作流程</h2><div class="card">${A.workflow.map((s, i) => `<div class="flow-step"><span class="n">${i + 1}</span><div class="c"><b>${esc(s.step || "")}</b><div class="d">${esc(s.detail || "")}</div></div></div>`).join("")}</div>`;
+  if (Array.isArray(A.gaps) && A.gaps.length) h += `<h2>关键缺口</h2><div class="card">${A.gaps.map(g => `<div class="sk"><div class="d" style="color:var(--fg)">${esc(g)}</div></div>`).join("")}</div>`;
+  if (Array.isArray(A.advice) && A.advice.length) h += `<h2>行动建议</h2><div class="card">${A.advice.map(a => `<div class="sk"><div class="d" style="color:var(--fg)">${esc(a)}</div></div>`).join("")}</div>`;
+  return h;
+}
+
+function jdInterviewHtml() {
+  let h = jdSecCard("B", "面试题");
+  const B = JD_ST.B;
+  if (!B) return h;
+  const qs = Array.isArray(B.questions) ? B.questions : [];
+  if (!qs.length) return h + `<div class="muted">无面试题</div>`;
+  return h + `<div class="card" style="padding:10px 12px"><div class="muted">共 ${qs.length} 题</div></div>` +
+    qs.map(q => `<div class="qcard"><div class="q">${esc(q.q || "")}${q.type ? `<span class="t">${esc(q.type)}</span>` : ""}</div>${Array.isArray(q.points) && q.points.length ? `<div class="a">考察点：${q.points.map(p => esc(p)).join(" · ")}</div>` : ""}${q.answer ? `<div class="a">${esc(q.answer)}</div>` : ""}</div>`).join("");
+}
+
+function jdIncomeHtml(inc) {
+  if (!inc || !Array.isArray(inc.buckets) || !inc.buckets.length) return `<div class="muted">无收入数据</div>`;
+  const mx = Math.max(...inc.buckets.map(b => Number(b.max) || 0), 1);
+  return inc.buckets.map(b => {
+    const lo = Math.max(0, Number(b.min) || 0), hi = Math.max(lo, Number(b.max) || 0);
+    return `<div class="inc-bar"><span class="lb">${esc(b.range || "")}</span><span class="tr"><i style="margin-left:${Math.round(lo / mx * 100)}%;width:${Math.max(2, Math.round((hi - lo) / mx * 100))}%"></i></span><span class="vl">${lo}-${hi}K</span></div>`;
+  }).join("") + (Number(inc.city_factor) ? `<div class="muted" style="margin-top:8px">城市系数 ×${esc(inc.city_factor)}</div>` : "") + (inc.caveat ? `<div class="muted" style="margin-top:6px">${esc(inc.caveat)}</div>` : "");
+}
+
+function jdPathHtml() {
+  let h = jdSecCard("C", "路径与收入");
+  const C = JD_ST.C;
+  if (!C) return h;
+  if (Array.isArray(C.levels) && C.levels.length) h += `<h2>职级路径</h2><div class="card">${C.levels.map(l => `<div class="lvl"><span class="dot"></span><div class="c"><b>${esc(l.title || "")}</b>${l.years ? ` <span class="muted">${esc(l.years)}</span>` : ""}${l.require ? `<div class="d muted">${esc(l.require)}</div>` : ""}${l.signal ? `<div class="d muted">升迁信号：${esc(l.signal)}</div>` : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(C.outlets) && C.outlets.length) h += `<h2>转型出口</h2><div class="card">${C.outlets.map(w => `<div class="sk"><div class="d" style="color:var(--fg)">${esc(w)}</div></div>`).join("")}</div>`;
+  const o = C.outlook || {};
+  if (o.summary || o.optimistic || o.neutral || o.pessimistic) {
+    h += `<h2>前景判断${o.asof ? `（${esc(o.asof)} 数据）` : ""}</h2><div class="card">`;
+    if (o.summary) h += `<div style="font-weight:600;margin-bottom:8px">${esc(o.summary)}</div>`;
+    if (o.optimistic) h += `<div class="sk"><b>乐观</b><div class="d">${esc(o.optimistic)}</div></div>`;
+    if (o.neutral) h += `<div class="sk"><b>中性</b><div class="d">${esc(o.neutral)}</div></div>`;
+    if (o.pessimistic) h += `<div class="sk"><b>悲观</b><div class="d">${esc(o.pessimistic)}</div></div>`;
+    if (Array.isArray(o.factors) && o.factors.length) h += `<div class="muted" style="margin-top:10px">影响因素：</div>${o.factors.map(f => `<div class="d muted">· ${esc(f)}</div>`).join("")}`;
+    if (Array.isArray(o.verify) && o.verify.length) h += `<div class="muted" style="margin-top:10px">自行验证：</div>${o.verify.map(f => `<div class="d muted">· ${esc(f)}</div>`).join("")}`;
+    h += `</div>`;
+  }
+  h += `<h2>收入曲线（K/月）</h2><div class="card">${jdIncomeHtml(C.income)}</div>`;
+  return h;
+}
+
+function jdIntroHtml() {
+  let h = jdSecCard("A", "自我介绍");
+  const A = JD_ST.A;
+  if (!A) return h;
+  const txt = A.self_intro || "";
+  if (!txt) return h + `<div class="muted">无自我介绍</div>`;
+  return h + `<div class="card"><div id="jdIntroText" style="white-space:pre-wrap;line-height:1.9">${esc(txt)}</div><button class="btn ghost block" style="margin-top:12px" onclick="jdCopyEl('jdIntroText')">复制自我介绍</button></div>`;
+}
+
+function jdCopyEl(id) {
+  const el = document.getElementById(id);
+  const text = el ? el.textContent : "";
+  if (!text) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => alert("已复制")).catch(() => jdCopyFallback(text));
+  } else jdCopyFallback(text);
+}
+function jdCopyFallback(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); alert("已复制"); } catch { alert("复制失败，请手动选中复制"); }
+  ta.remove();
+}
+
+function jdSetTab(k) { JD_ST.tab = k; jdPaint(); }
+
+function jdPaint() {
+  const st = JD_ST;
+  let body = "";
+  if (st.tab === "analysis") body = jdAnalysisHtml();
+  else if (st.tab === "interview") body = jdInterviewHtml();
+  else if (st.tab === "path") body = jdPathHtml();
+  else body = jdIntroHtml();
+  $("#main").innerHTML = `
+    ${jdScoreHtml()}
+    <div class="tabs">${JD_TABS.map(([k, t]) => `<button class="${st.tab === k ? "on" : ""}" onclick="jdSetTab('${k}')">${t}</button>`).join("")}</div>
+    <div id="jdTab">${body}</div>
+    <div class="card" style="margin-top:16px"><div style="display:flex;gap:10px">
+      <button class="btn ghost" style="flex:1" onclick="jdRerun()">重新分析</button>
+      <button class="btn ghost" style="flex:1;color:var(--bad);border-color:var(--bad)" onclick="jdDelete()">删除</button>
+    </div></div>`;
+}
+
+function jdSettledAll() { return ["A", "B", "C"].every(k => JD_ST[k] || JD_ST.errors[k]); }
+
+async function jdRun(input, force) {
+  const { jd, company, city, salary } = input;
+  const resume = Store.get("resume_text", "");
+  const id = jdHash(jd + "\u0000" + (company || "") + "\u0000" + (resume || ""));
+  if (!force) {
+    const cached = jdHistGet().find(x => x.id === id);
+    if (cached) {
+      JD_ST.A = cached.A; JD_ST.B = cached.B; JD_ST.C = cached.C;
+      JD_ST.loading = false; JD_ST.hitId = id; jdPaint(); return;
+    }
+  }
+  if (!aiReady()) {
+    JD_ST.loading = false;
+    JD_ST.errors = { A: "尚未配置 AI 接口，去「我 → AI 接口与简历设置」填写", B: "同上", C: "同上" };
+    jdPaint(); return;
+  }
+  JD_ST.loading = true; JD_ST.errors = {}; jdPaint();
+  const ctx = { jd, company, city, salary, resume };
+  await Promise.all([["A", promptA(ctx)], ["B", promptB(ctx)], ["C", promptC(ctx)]].map(async ([k, msgs]) => {
+    try {
+      const r = await aiChatRetry(msgs);
+      if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
+      JD_ST[k] = r;
+    } catch (e) { JD_ST.errors[k] = e.message || String(e); }
+    JD_ST.loading = !jdSettledAll();
+    if (state.view === "jdResult") jdPaint();
+  }));
+  JD_ST.loading = false;
+  JD_ST.hitId = id;
+  if (JD_ST.A || JD_ST.B || JD_ST.C) {
+    jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || jd.split("\n")[0].slice(0, 40) || "未命名岗位", jd, company, city, salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
+  }
+  if (state.view === "jdResult") jdPaint();
+}
+
+async function jdRetry(k) {
+  const inp = JD_ST.input;
+  const ctx = { jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, resume: Store.get("resume_text", "") };
+  delete JD_ST.errors[k];
+  JD_ST.loading = true;
+  jdPaint();
+  const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : promptC(ctx);
+  try {
+    const r = await aiChatRetry(msgs);
+    if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
+    JD_ST[k] = r;
+  } catch (e) { JD_ST.errors[k] = e.message || String(e); }
+  JD_ST.loading = !jdSettledAll();
+  if (JD_ST.A || JD_ST.B || JD_ST.C) {
+    const id = JD_ST.hitId || jdHash(inp.jd + "\u0000" + (inp.company || "") + "\u0000" + (Store.get("resume_text", "") || ""));
+    JD_ST.hitId = id;
+    jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || inp.jd.split("\n")[0].slice(0, 40) || "未命名岗位", jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
+  }
+  if (state.view === "jdResult") jdPaint();
+}
+
+function jdRerun() {
+  const input = JD_ST.input;
+  JD_ST.A = JD_ST.B = JD_ST.C = null;
+  JD_ST.errors = {}; JD_ST.overrides = {}; JD_ST.manual = false;
+  jdPaint();
+  jdRun(input, true);
+}
+function jdDelete() {
+  if (!confirm("删除这条解析结果？")) return;
+  if (JD_ST.hitId) Store.set("jd_hist", jdHistGet().filter(x => x.id !== JD_ST.hitId));
+  go("jd");
+}
+
+async function jdResult(arg) {
+  header("解析结果", "jd");
+  if (arg && arg.id) {
+    const rec = jdHistGet().find(x => x.id === arg.id);
+    if (!rec) { $("#main").innerHTML = `<div class="card muted">记录不存在或已删除。</div>`; return; }
+    JD_ST = { input: { jd: rec.jd, company: rec.company, city: rec.city, salary: rec.salary }, A: rec.A, B: rec.B, C: rec.C, errors: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: rec.id };
+    jdPaint();
+    return;
+  }
+  const input = arg || { jd: "", company: "", city: "", salary: "" };
+  JD_ST = { input, A: null, B: null, C: null, errors: {}, loading: true, tab: "analysis", overrides: {}, manual: false, hitId: null };
+  jdPaint();
+  await jdRun(input, false);
+}
 
 // 注册 Service Worker（PWA 安装资格 + 图片缓存提速 + 离线）
 if ("serviceWorker" in navigator) {
