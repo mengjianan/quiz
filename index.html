@@ -130,6 +130,13 @@ table.mini td:last-child{text-align:right;color:var(--sub)}
 .qcard .q{font-weight:600;font-size:14px}
 .qcard .t{font-size:11px;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 6px;margin-left:6px}
 .qcard .a{font-size:13px;color:var(--sub);margin-top:7px;white-space:pre-wrap}
+.cmp{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.cmp table{border-collapse:collapse;font-size:12px;min-width:100%}
+.cmp th,.cmp td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;max-width:180px}
+.cmp th{background:var(--bg);white-space:nowrap}
+.cmp td.l2{background:var(--okbg)}
+.cmp td.l1{background:#fff7e6}
+.cmp td.l0{background:var(--badbg)}
 .lvl{display:flex;gap:10px;margin:11px 0;align-items:flex-start}
 .lvl .dot{flex:0 0 10px;height:10px;border-radius:50%;background:var(--acc);margin-top:6px}
 .lvl .c{flex:1}
@@ -235,7 +242,7 @@ function render() {
   $("#nav").innerHTML = NAV.map(([v,t,ic]) =>
     `<a href="#" class="${state.view===v||(v==="catalog"&&["quiz","mock","report","catalog2"].includes(state.view))?"on":""}" onclick="go('${v}')"><span class="ic">${ic}</span>${t}</a>`).join("");
   ({ home, catalog, catalog2, quiz, wrong, stats, me, mock, report, quizMock, links, hotspot, exams, kp, gh: ghrank, ai: aihot, apifree,
-     jd: jdHome, jdInput, jdResult, settings, resumePage })[state.view](state.arg);
+     jd: jdHome, jdInput, jdResult, directions: directionsPage, jdCompare, settings, resumePage })[state.view](state.arg);
   window.scrollTo(0, 0);
 }
 function login() {
@@ -471,14 +478,23 @@ async function startWrong() {
   const wrong = Store.get("wrong", {});
   const ids = Object.keys(wrong);
   if (!ids.length) return;
+  const bank = Store.get("jd_qbank", {});
+  const qs = [], byChap = {};
+  for (const id of ids) {
+    const [cid] = id.split("#");
+    if (cid.indexOf("jd:") === 0) {
+      const q = bank[cid] && (bank[cid].qs || []).find(x => x.id === id);
+      if (q) qs.push(q);
+      continue;
+    }
+    (byChap[cid] = byChap[cid] || []).push(id);
+  }
   // 按章节分组加载
-  const byChap = {};
-  for (const id of ids) { const [cid] = id.split("#"); (byChap[cid] = byChap[cid] || []).push(id); }
-  const qs = [];
   for (const cid of Object.keys(byChap)) {
     const arr = await loadChapter(cid);
     for (const q of arr) if (wrong[q.id]) qs.push(q);
   }
+  if (!qs.length) return;
   startQuiz("wrong", qs, "错题重做");
 }
 async function startRandom(n) {
@@ -516,11 +532,11 @@ function quiz() {
   const isMulti = q.type === "multi";
   const isSubj = q.type === "subjective" || !(q.options && q.options.length);
   const picked = Q.picked[q.id] || (isMulti ? [] : null);
-  header(Q.label, Q.mode === "wrong" ? "wrong" : (Q.mode === "random" ? "catalog" : "catalog2"));
+  header(Q.label, Q.mode === "wrong" ? "wrong" : Q.mode === "jdrill" ? "jd" : (Q.mode === "random" ? "catalog" : "catalog2"));
   $("#topbar").innerHTML += `<div class="prog">${Q.qs.map((x, i) => `<i class="${Q.judged[x.id] ? (Q.judged[x.id].correct ? "ok" : "bad") : ""}"></i>`).join("")}</div>`;
 
   const tags = [`<span class="pill">${Q.idx + 1} / ${Q.qs.length}</span>`,
-    `<span class="pill">${isSubj ? "主观题" : isMulti ? "多选" : "单选"}</span>`];
+    `<span class="pill">${Q.mode === "jdrill" ? "面试题" : isSubj ? "主观题" : isMulti ? "多选" : "单选"}</span>`];
   let html = `<div class="card">`;
   html += tags.join("");
   if (q.img) {
@@ -640,7 +656,7 @@ function finishQuiz() {
   const c = Object.values(Q.judged).filter(j => j.correct).length;
   alert(`完成！共做 ${n} 题，答对 ${c} 题，正确率 ${n ? Math.round(c / n * 100) : 0}%`);
   Store.set("last", null);
-  go(Q.mode === "wrong" ? "wrong" : "home");
+  go(Q.mode === "wrong" ? "wrong" : Q.mode === "jdrill" ? "jd" : "home");
 }
 function zoom(src) {
   const d = document.createElement("div");
@@ -664,16 +680,18 @@ function wrong() {
   let html = `<div class="card"><button class="btn block" onclick="startWrong()">重做全部错题（${ids.length}）</button>
     <button class="btn ghost block" style="margin-top:10px" onclick="if(confirm('清空全部错题？')){Store.set('wrong',{});render()}">清空错题本</button></div>`;
   // 按章节展示（同步读缓存，未加载的章节先只列 id）
+  const bank = Store.get("jd_qbank", {});
   const byChap = {};
   for (const id of ids) { const [cid] = id.split("#"); (byChap[cid] = byChap[cid] || []).push(id); }
   for (const cid of Object.keys(byChap)) {
-    const meta = findChapter(cid);
-    html += `<div class="sect">${esc(meta ? meta.name : cid)}（${byChap[cid].length}）</div>`;
+    const jdBank = cid.indexOf("jd:") === 0 ? bank[cid] : null;
+    const meta = jdBank ? null : findChapter(cid);
+    html += `<div class="sect">${esc(meta ? meta.name : jdBank ? (jdBank.role || "面试题") + " · 面试题" : "已失效题目")}（${byChap[cid].length}）</div>`;
     for (const qid of byChap[cid]) {
-      const q = findQ(qid);
+      const q = jdBank ? (jdBank.qs || []).find(x => x.id === qid) : findQ(qid);
       html += `<div class="row-item" onclick="redoOne('${qid}')">
         <div style="flex:1"><div>${esc(q ? (q.stem || "[图片题]").slice(0, 40) : qid)}</div>
-        <div class="muted">错 ${w[qid].count} 次${q ? ` · 答案 ${esc(q.answer)}` : ""}</div></div>
+        <div class="muted">错 ${w[qid].count} 次${q ? ` · ${q.type === "subjective" ? "看参考答案自评" : "答案 " + esc(q.answer)}` : ""}</div></div>
         <span class="arrow">›</span></div>`;
     }
   }
@@ -681,13 +699,17 @@ function wrong() {
 }
 function findQ(qid) {
   const [cid] = qid.split("#");
+  if (cid.indexOf("jd:") === 0) {
+    const b = Store.get("jd_qbank", {})[cid];
+    return b ? (b.qs || []).find(x => x.id === qid) || null : null;
+  }
   const arr = CHAP_CACHE[cid];
   return arr ? arr.find(x => x.id === qid) : null;
 }
 async function redoOne(qid) {
-  const [cid] = qid.split("#");
-  const arr = await loadChapter(cid);
-  const q = arr.find(x => x.id === qid);
+  const cid = qid.split("#")[0];
+  let q = findQ(qid);
+  if (!q && cid.indexOf("jd:") !== 0) q = (await loadChapter(cid)).find(x => x.id === qid);
   if (q) startQuiz("wrong", [q], "错题重做");
 }
 
@@ -1844,12 +1866,218 @@ function jdHome() {
       <div class="muted" style="margin-bottom:14px">拆解岗位要求（基础/深度知识点、工作流程）· 匹配度分析 · 面试题 · 发展路径与收入曲线 · 自我介绍</div>
       <button class="btn block" onclick="go('jdInput')">开始解析新岗位</button>
       <button class="btn ghost block" style="margin-top:10px" onclick="go('settings')">${aiReady() ? "AI 已配置 · 修改设置" : "先配置 AI 接口（必填）"}</button>
+      <button class="btn ghost block" style="margin-top:10px" onclick="go('directions')">从简历反推可投方向</button>
+      <button class="btn ghost block" style="margin-top:10px" onclick="go('jdCompare')">多岗位缺口对比</button>
     </div>
     ${hist.length ? `<h2>历史解析（${hist.length}）</h2><div class="card" style="padding:0;overflow:hidden">${hist.map(h => `
       <div class="histrow" onclick="go('jdResult',{id:'${h.id}'})">
         <div class="c"><div class="t">${esc(h.title || "未命名岗位")}</div><div class="m">${esc(h.city || "")} ${h.ts ? new Date(h.ts).toLocaleDateString() : ""}${h.A && h.A.dims ? " · 综合 " + Math.round(Number(h.A.dims.综合) || 0) + "分" : ""}</div></div>
         <span class="del" onclick="event.stopPropagation();jdHistDel('${h.id}')">✕</span>
       </div>`).join("")}</div>` : `<div class="card muted">还没有解析记录。</div>`}`;
+}
+
+// ---- 方向推荐：从简历反推可投方向 ----
+const DIR_ST = { data: null, loading: false, error: "" };
+function dirKey() { return jdHash(Store.get("resume_text", "") || ""); }
+function directionsPage() {
+  header("可投方向", "jd");
+  const resume = (Store.get("resume_text", "") || "").trim();
+  if (!resume) {
+    $("#main").innerHTML = `<div class="card"><div class="muted">先填写简历文本，再按简历推导可投方向。</div>
+      <button class="btn block" style="margin-top:10px" onclick="go('resumePage')">去填写简历</button></div>`;
+    return;
+  }
+  if (!DIR_ST.data) {
+    const c = Store.get("dir_cache", {})[dirKey()];
+    if (c) DIR_ST.data = c;
+  }
+  dirPaint();
+  if (!DIR_ST.data && !DIR_ST.loading) dirRun();
+}
+function dirPaint() {
+  const st = DIR_ST;
+  if (!aiReady()) {
+    $("#main").innerHTML = `<div class="card"><div class="muted">尚未配置 AI 接口，去「我 → AI 接口与简历设置」填写。</div>
+      <button class="btn block" style="margin-top:10px" onclick="go('settings')">去设置</button></div>`;
+    return;
+  }
+  if (st.error) {
+    $("#main").innerHTML = `<div class="card"><div style="color:var(--bad);white-space:pre-wrap">${esc(st.error)}</div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="dirRun(true)">重试</button></div>`;
+    return;
+  }
+  if (st.loading || !st.data) {
+    $("#main").innerHTML = `<div class="card muted">正在按简历推导可投方向…</div>`;
+    return;
+  }
+  const ds = Array.isArray(st.data.directions) ? st.data.directions : [];
+  $("#main").innerHTML = `<div class="card muted">按匹配度排序；关键词直接拿去招聘站搜索。</div>` +
+    ds.map((d, i) => `<div class="card" style="margin-top:10px">
+      <div><b>${esc(d.title || "")}</b>${d.fit != null ? `<span class="pill" style="margin-left:8px">匹配 ${esc(String(d.fit))}%</span>` : ""}</div>
+      ${d.why ? `<div class="muted" style="margin-top:6px">${esc(d.why)}</div>` : ""}
+      ${Array.isArray(d.keywords) && d.keywords.length ? `<div style="margin-top:8px;font-size:13px">搜索关键词：${d.keywords.map(k => `<span class="pill">${esc(k)}</span>`).join(" ")}</div>` : ""}
+      ${d.gap ? `<div class="muted" style="margin-top:6px">缺口：${esc(d.gap)}</div>` : ""}
+      <button class="btn ghost block" style="margin-top:10px" onclick="dirUse(${i})">复制搜索关键词</button>
+    </div>`).join("") +
+    `<button class="btn ghost block" style="margin-top:14px" onclick="dirRun(true)">重新生成</button>`;
+}
+function dirPrompt(resume) {
+  return [
+    { role: "system", content: "你是招聘方向顾问。只输出严格 JSON，不要解释，不要 markdown 代码块。" },
+    { role: "user", content: `根据下面简历，反推 5 个现在值得投的岗位方向。要求：
+1) 方向必须是真实存在的岗位名称，不要编造；
+2) fit 是 0-100 的匹配度，按从高到低排序；
+3) keywords 给 3-5 个招聘网站搜索关键词；
+4) gap 一句话说清还缺什么才能拿到面试。
+
+输出 JSON：
+{"directions":[{"title":"方向名","fit":85,"why":"为什么适合（30字内）","keywords":["关键词"],"gap":"缺口"}]}
+
+简历：
+${String(resume).slice(0, 6000)}` }
+  ];
+}
+async function dirRun(force) {
+  const resume = (Store.get("resume_text", "") || "").trim();
+  if (!resume) return go("resumePage");
+  if (force) DIR_ST.data = null;
+  if (!aiReady()) { DIR_ST.loading = false; dirPaint(); return; }
+  DIR_ST.loading = true; DIR_ST.error = "";
+  if (state.view === "directions") dirPaint();
+  try {
+    const r = await aiChatRetry(dirPrompt(resume));
+    if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
+    if (!r || !Array.isArray(r.directions)) throw new Error("模型返回的数据格式不对（缺少 directions）");
+    DIR_ST.data = r;
+    const cache = Store.get("dir_cache", {});
+    cache[dirKey()] = r;
+    Store.set("dir_cache", cache);
+  } catch (e) { DIR_ST.error = e.message || String(e); }
+  DIR_ST.loading = false;
+  if (state.view === "directions") dirPaint();
+}
+function dirUse(i) {
+  const d = ((DIR_ST.data && DIR_ST.data.directions) || [])[i];
+  if (!d) return;
+  const txt = [d.title, (Array.isArray(d.keywords) ? d.keywords.join(" ") : "")].filter(Boolean).join(" ");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => alert("已复制：" + txt)).catch(() => alert(txt));
+  } else alert(txt);
+}
+
+// ---- 多 JD 缺口对比 ----
+const CMP_ST = { sel: {}, data: null, loading: false, error: "" };
+function cmpKey(ids) { return jdHash(ids.join("|") + "\u0000" + (Store.get("resume_text", "") || "")); }
+function jdCompare() {
+  header("多岗位对比", "jd");
+  const hist = jdHistGet();
+  if (hist.length < 2) {
+    $("#main").innerHTML = `<div class="card muted">至少解析过 2 个岗位才能对比。当前 ${hist.length} 个。</div>
+      <button class="btn block" style="margin-top:10px" onclick="go('jdInput')">开始解析新岗位</button>`;
+    return;
+  }
+  if (!CMP_ST.data) {
+    const ids = Object.keys(CMP_ST.sel).filter(id => CMP_ST.sel[id]);
+    if (ids.length >= 2) CMP_ST.data = Store.get("cmp_cache", {})[cmpKey(ids)] || null;
+  }
+  cmpPaint();
+}
+function cmpToggle(id) {
+  CMP_ST.sel[id] = !CMP_ST.sel[id];
+  CMP_ST.data = null;
+  cmpPaint();
+}
+function cmpPaint() {
+  const st = CMP_ST, hist = jdHistGet();
+  if (!aiReady()) {
+    $("#main").innerHTML = `<div class="card"><div class="muted">尚未配置 AI 接口，去「我 → AI 接口与简历设置」填写。</div>
+      <button class="btn block" style="margin-top:10px" onclick="go('settings')">去设置</button></div>`;
+    return;
+  }
+  if (st.error) {
+    $("#main").innerHTML = `<div class="card"><div style="color:var(--bad);white-space:pre-wrap">${esc(st.error)}</div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="cmpRun(true)">重试</button>
+      <button class="btn ghost block" style="margin-top:10px" onclick="cmpReset()">重新选择</button></div>`;
+    return;
+  }
+  if (st.loading) {
+    $("#main").innerHTML = `<div class="card muted">正在对比所选岗位的缺口…</div>`;
+    return;
+  }
+  if (st.data) {
+    const cols = Array.isArray(st.data.cols) ? st.data.cols : [];
+    const rows = Array.isArray(st.data.rows) ? st.data.rows : [];
+    $("#main").innerHTML = `<h2>能力缺口热力图</h2>
+      <div class="cmp"><table>
+        <tr><th>能力要求</th>${cols.map(c => `<th>${esc(c.title || "")}${c.fit != null ? `<div class="muted">匹配 ${esc(String(c.fit))}%</div>` : ""}</th>`).join("")}</tr>
+        ${rows.map(r => `<tr><td>${esc(r.req || "")}</td>${cols.map((c, i) => {
+          const cell = (Array.isArray(r.cells) ? r.cells[i] : null) || { level: 0, note: "未提及" };
+          const lv = Number(cell.level) === 2 ? 2 : Number(cell.level) === 1 ? 1 : 0;
+          return `<td class="l${lv}">${esc(cell.note || (lv === 2 ? "满足" : lv === 1 ? "部分满足" : "不满足"))}</td>`;
+        }).join("")}</tr>`).join("")}
+      </table></div>
+      <div class="card muted" style="margin-top:10px">绿=明确满足 · 黄=部分满足 · 红=不满足</div>
+      <div class="grid2" style="margin-top:12px">
+        <button class="btn ghost" onclick="cmpRun(true)">重新对比</button>
+        <button class="btn ghost" onclick="cmpReset()">重新选择</button>
+      </div>`;
+    return;
+  }
+  const sel = st.sel;
+  const n = Object.keys(sel).filter(id => sel[id]).length;
+  $("#main").innerHTML = `<div class="card muted">勾选 2-6 个已解析岗位，用同一份简历做缺口对比。</div>` +
+    hist.map(h => `<div class="row-item" onclick="cmpToggle('${h.id}')">
+      <div style="flex:1"><div>${esc(h.title || "未命名岗位")}</div>
+      <div class="muted">${esc(h.city || "")}${h.A && h.A.dims ? " · 综合 " + Math.round(Number(h.A.dims.综合) || 0) + "分" : ""}</div></div>
+      <span style="font-size:18px">${sel[h.id] ? "☑" : "☐"}</span></div>`).join("") +
+    `<button class="btn block" style="margin-top:14px" onclick="cmpRun()">对比所选岗位（${n}）</button>`;
+}
+function cmpReset() { CMP_ST.sel = {}; CMP_ST.data = null; CMP_ST.error = ""; CMP_ST.loading = false; cmpPaint(); }
+function cmpPrompt(hist, ids) {
+  const resume = Store.get("resume_text", "") || "";
+  const jobs = ids.map((id, i) => {
+    const h = hist.find(x => x.id === id) || {};
+    return `岗位 ${i}：${h.title || ""}（${h.city || ""}）\n${String(h.jd || "").slice(0, 1500)}`;
+  }).join("\n\n");
+  return [
+    { role: "system", content: "你是招聘顾问。只输出严格 JSON，不要解释，不要 markdown 代码块。" },
+    { role: "user", content: `下面是一位候选人的简历，以及 ${ids.length} 个岗位 JD。请输出同一份简历对这些岗位的能力缺口热力图。
+
+只输出 JSON：
+{"cols":[{"title":"岗位名","fit":82}],"rows":[{"req":"核心能力要求","cells":[{"level":2,"note":"简历里的依据"}]}]}
+
+规则：
+- cols 与给定岗位顺序一一对应，不多不少；
+- rows 6-10 条，覆盖这些岗位共同关心的能力；
+- level 只有 2（明确满足）/ 1（部分满足）/ 0（不满足）；
+- note 一句话写依据，简历没体现就写「未体现」。
+
+简历：
+${String(resume).slice(0, 5000)}
+
+${jobs}` }
+  ];
+}
+async function cmpRun(force) {
+  const hist = jdHistGet();
+  const ids = Object.keys(CMP_ST.sel).filter(id => CMP_ST.sel[id]);
+  if (ids.length < 2) { alert("至少勾选 2 个岗位"); return; }
+  if (ids.length > 6) { alert("最多勾选 6 个岗位"); return; }
+  if (force) CMP_ST.data = null;
+  if (!aiReady()) return cmpPaint();
+  CMP_ST.loading = true; CMP_ST.error = "";
+  if (state.view === "jdCompare") cmpPaint();
+  try {
+    const r = await aiChatRetry(cmpPrompt(hist, ids));
+    if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
+    if (!r || !Array.isArray(r.cols) || !Array.isArray(r.rows)) throw new Error("模型返回的数据格式不对（缺少 cols/rows）");
+    CMP_ST.data = r;
+    const cache = Store.get("cmp_cache", {});
+    cache[cmpKey(ids)] = r;
+    Store.set("cmp_cache", cache);
+  } catch (e) { CMP_ST.error = e.message || String(e); }
+  CMP_ST.loading = false;
+  if (state.view === "jdCompare") cmpPaint();
 }
 
 // ---- JD 输入页 ----
@@ -2001,12 +2229,44 @@ function jdInterviewHtml() {
   if (!B) return h;
   const qs = Array.isArray(B.questions) ? B.questions : [];
   if (!qs.length) return h + `<div class="muted">无面试题</div>`;
-  return h + `<div class="card" style="padding:10px 12px"><div class="muted">共 ${qs.length} 题</div></div>` +
+  return h + `<div class="card" style="padding:10px 12px"><div class="muted">共 ${qs.length} 题，点进去就是答案。想检验自己记没记住，可切到刷题模式。</div>
+    <button class="btn block" style="margin-top:10px" onclick="startInterviewQuiz()">刷题模式 · 记进统计和错题本</button></div>` +
     qs.map(q => `<div class="qcard"><div class="q">${esc(q.q || "")}${q.type ? `<span class="t">${esc(q.type)}</span>` : ""}</div>${Array.isArray(q.points) && q.points.length ? `<div class="a">考察点：${q.points.map(p => esc(p)).join(" · ")}</div>` : ""}${q.answer ? `<div class="a">${esc(q.answer)}</div>` : ""}</div>`).join("");
 }
 
-function jdIncomeHtml(inc) {
-  if (!inc || !Array.isArray(inc.buckets) || !inc.buckets.length) return `<div class="muted">无收入数据</div>`;
+// 面试题刷题：把 B.questions 转成本地题集，走同一套判分/统计/错题本
+function interviewPoolId() {
+  return "jd:" + (JD_ST.hitId || "tmp");
+}
+function interviewQuestions() {
+  const B = JD_ST.B;
+  const qs = B && Array.isArray(B.questions) ? B.questions : [];
+  const base = interviewPoolId();
+  return qs.filter(q => q && q.q && q.answer).map((q, i) => ({
+    id: base + "#" + i,
+    stem: String(q.q),
+    type: "subjective",
+    explanation: String(q.answer) + (Array.isArray(q.points) && q.points.length ? "\n\n考察点：" + q.points.join(" · ") : ""),
+    jd: JD_ST.input.jd, company: JD_ST.input.company || "", city: JD_ST.input.city || "", salary: JD_ST.input.salary || ""
+  }));
+}
+function interviewSavePool() {
+  const id = interviewPoolId();
+  const qs = interviewQuestions();
+  const all = Store.get("jd_qbank", {});
+  if (!qs.length) { delete all[id]; Store.set("jd_qbank", all); return id; }
+  all[id] = { ts: Date.now(), role: (JD_ST.A && JD_ST.A.role) || JD_ST.input.jd.split("\n")[0].slice(0, 40) || "面试题", label: "面试题·" + ((JD_ST.A && JD_ST.A.role) || "岗位"), qs };
+  Store.set("jd_qbank", all);
+  return id;
+}
+function startInterviewQuiz() {
+  const qs = interviewQuestions();
+  if (!qs.length) { alert("这份解析还没有可练的面试题"); return; }
+  interviewSavePool();
+  startQuiz("jdrill", qs, "面试题·" + ((JD_ST.A && JD_ST.A.role) || "岗位"));
+}
+
+function jdIncomeHtml(inc) {  if (!inc || !Array.isArray(inc.buckets) || !inc.buckets.length) return `<div class="muted">无收入数据</div>`;
   const mx = Math.max(...inc.buckets.map(b => Number(b.max) || 0), 1);
   return inc.buckets.map(b => {
     const lo = Math.max(0, Number(b.min) || 0), hi = Math.max(lo, Number(b.max) || 0);
