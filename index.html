@@ -201,13 +201,20 @@ function subjectChapters(sid) {
 }
 
 // ---------- 记录 ----------
-// rec: {qid:{n:做题数,c:答对数}}  wrong:{qid:{count}}  fav:[qid]  stats:{date:{n,c}}
+// rec: {qid:{n:做题数,c:答对数}}  wrong:{qid:{count}}  fav:[qid]  stats:{date:{n,c}}  review:{qid:{lvl,due}}
+// review 只给错过的题排期：答错回到 lvl 0 / 今天再来；答对按 1→2→4→7→15→30→90 天往后排
+const REVIEW_DAYS = [1, 2, 4, 7, 15, 30, 90];
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function dayAdd(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }
+function reviewAll() { return Store.get("review", {}); }
+function reviewDue() { const rv = reviewAll(), t = todayStr(); return Object.keys(rv).filter(k => (rv[k].due || "") <= t); }
+
 function bump(qid, correct) {
   const rec = Store.get("rec", {});
   const r = rec[qid] || (rec[qid] = { n: 0, c: 0 });
   r.n++; if (correct) r.c++;
   Store.set("rec", rec);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayStr();
   const st = Store.get("stats", {});
   const d = st[today] || (st[today] = { n: 0, c: 0 });
   d.n++; if (correct) d.c++;
@@ -215,6 +222,15 @@ function bump(qid, correct) {
   const wrong = Store.get("wrong", {});
   if (!correct) { const w = wrong[qid] || (wrong[qid] = { count: 0 }); w.count++; Store.set("wrong", wrong); }
   else if (wrong[qid]) { delete wrong[qid]; Store.set("wrong", wrong); }
+  const rv = reviewAll();
+  if (!correct) { rv[qid] = { lvl: 0, due: today, last: Date.now() }; Store.set("review", rv); }
+  else if (rv[qid]) {
+    const e = rv[qid];
+    e.lvl = Math.min((e.lvl || 0) + 1, REVIEW_DAYS.length);
+    e.due = dayAdd(REVIEW_DAYS[e.lvl - 1]);
+    e.last = Date.now();
+    Store.set("review", rv);
+  }
 }
 
 // ---------- 视图 ----------
@@ -474,10 +490,7 @@ async function startChapter(cid) {
   const meta = findChapter(cid);
   startQuiz("chapter", qs, `${meta.subjectName}·${meta.name}`, { chapterId: cid });
 }
-async function startWrong() {
-  const wrong = Store.get("wrong", {});
-  const ids = Object.keys(wrong);
-  if (!ids.length) return;
+async function startIds(ids, label) {
   const bank = Store.get("jd_qbank", {});
   const qs = [], byChap = {};
   for (const id of ids) {
@@ -489,13 +502,23 @@ async function startWrong() {
     }
     (byChap[cid] = byChap[cid] || []).push(id);
   }
-  // 按章节分组加载
   for (const cid of Object.keys(byChap)) {
-    const arr = await loadChapter(cid);
-    for (const q of arr) if (wrong[q.id]) qs.push(q);
+    try {
+      const arr = await loadChapter(cid);
+      const want = new Set(byChap[cid]);
+      for (const q of arr) if (want.has(q.id)) qs.push(q);
+    } catch {}
   }
-  if (!qs.length) return;
-  startQuiz("wrong", qs, "错题重做");
+  if (!qs.length) { alert("这些题目已失效"); return; }
+  startQuiz("wrong", qs, label || "复习");
+}
+async function startWrong() {
+  const ids = Object.keys(Store.get("wrong", {}));
+  if (ids.length) await startIds(ids, "错题重做");
+}
+function startReview() { startIds(reviewDue(), "今日复习"); }
+function startCluster(cid) {
+  startIds(Object.keys(Store.get("wrong", {})).filter(id => id.split("#")[0] === cid), "弱项突击");
 }
 async function startRandom(n) {
   try {
@@ -671,27 +694,76 @@ function imgHTML(v, alt) {
   return [].concat(v).map(src => `<img class="qimg" src="${esc(src)}" loading="lazy" decoding="async" onclick="zoom(this.src)" alt="${esc(alt)}" style="margin:4px 0">`).join("");
 }
 
-// 错题本
+// 错题本：聚类定位弱项 + 复习排期 + 画像
+function wrongClusters() {
+  const w = Store.get("wrong", {}), bank = Store.get("jd_qbank", {}), byChap = {};
+  for (const id of Object.keys(w)) { const [cid] = id.split("#"); (byChap[cid] = byChap[cid] || []).push(id); }
+  return Object.keys(byChap).map(cid => {
+    const jdBank = cid.indexOf("jd:") === 0 ? bank[cid] : null;
+    const meta = jdBank ? null : (INDEX ? findChapter(cid) : null);
+    const label = jdBank ? (jdBank.role || "面试题") + " · 面试题" : meta ? meta.subjectName + " · " + meta.name : "已失效章节";
+    let score = 0;
+    for (const qid of byChap[cid]) score += w[qid].count;
+    const types = jdBank ? [...new Set(byChap[cid].map(qid => ((jdBank.qs || []).find(x => x.id === qid) || {}).type).filter(Boolean))] : [];
+    return { cid, label, ids: byChap[cid], score, types };
+  }).sort((a, b) => b.score - a.score);
+}
+
+function wrongProfile(clusters) {
+  const rv = reviewAll();
+  const total = clusters.reduce((a, c) => a + c.ids.length, 0);
+  const mastered = Object.keys(rv).filter(k => (Number(rv[k].lvl) || 0) >= 5).length;
+  const top = clusters[0];
+  return `<div class="card">
+    <h2>我的画像</h2>
+    <div class="grid2">
+      <div><div class="statnum">${total}</div><div class="muted">错题总数</div></div>
+      <div><div class="statnum">${clusters.length}</div><div class="muted">涉及知识点</div></div>
+      <div><div class="statnum">${reviewDue().length}</div><div class="muted">今日待复习</div></div>
+      <div><div class="statnum">${mastered}</div><div class="muted">已掌握（排到 30 天外）</div></div>
+    </div>
+    <div class="muted" style="margin-top:10px">${top ? "最薄弱：" + esc(top.label) + "（累计错 " + top.score + " 次，共 " + top.ids.length + " 题）" : ""}</div>
+    <div class="muted" style="margin-top:4px">答错的题当天进入复习，答对后按 1 / 2 / 4 / 7 / 15 / 30 / 90 天往后排</div>
+  </div>`;
+}
+
+const WRONG_TRY = new Set();  // 已尝试拉取的章节，失败后不再无限重试
 function wrong() {
   header("错题本");
+  if (!INDEX) loadIndex().then(() => { if (state.view === "wrong") render(); }).catch(() => {});
   const w = Store.get("wrong", {});
   const ids = Object.keys(w);
-  if (!ids.length) { $("#main").innerHTML = `<div class="card muted">暂无错题。答错的题会自动收录到这里。</div>`; return; }
-  let html = `<div class="card"><button class="btn block" onclick="startWrong()">重做全部错题（${ids.length}）</button>
-    <button class="btn ghost block" style="margin-top:10px" onclick="if(confirm('清空全部错题？')){Store.set('wrong',{});render()}">清空错题本</button></div>`;
-  // 按章节展示（同步读缓存，未加载的章节先只列 id）
+  const clusters = wrongClusters();
+  const todo = INDEX ? clusters.map(c => c.cid).filter(cid => cid.indexOf("jd:") !== 0 && !CHAP_CACHE[cid] && !WRONG_TRY.has(cid)) : [];
+  if (todo.length) {
+    todo.forEach(cid => WRONG_TRY.add(cid));
+    Promise.all(todo.map(cid => loadChapter(cid).catch(() => null)))
+      .then(() => { if (state.view === "wrong") render(); });
+  }
+  let html = "";
+  if (!ids.length) {
+    html = `<div class="card muted">暂无错题。答错的题会自动收录到这里，并按知识点聚类。</div>` + wrongProfile(clusters);
+    $("#main").innerHTML = html; return;
+  }
+  const due = reviewDue();
+  if (due.length) html += `<div class="card"><button class="btn block" onclick="startReview()">开始今日复习（${due.length}）</button>
+    <div class="muted" style="margin-top:8px">到期的题先复习，答对后自动排到下一次</div></div>`;
+  html += wrongProfile(clusters);
+  html += `<div class="card"><button class="btn ghost block" onclick="startWrong()">重做全部错题（${ids.length}）</button>
+    <button class="btn ghost block" style="margin-top:10px;color:var(--bad);border-color:var(--bad)" onclick="if(confirm('清空全部错题？复习排期也一起清掉')){Store.set('wrong',{});Store.set('review',{});render()}">清空错题本</button></div>`;
   const bank = Store.get("jd_qbank", {});
-  const byChap = {};
-  for (const id of ids) { const [cid] = id.split("#"); (byChap[cid] = byChap[cid] || []).push(id); }
-  for (const cid of Object.keys(byChap)) {
-    const jdBank = cid.indexOf("jd:") === 0 ? bank[cid] : null;
-    const meta = jdBank ? null : findChapter(cid);
-    html += `<div class="sect">${esc(meta ? meta.name : jdBank ? (jdBank.role || "面试题") + " · 面试题" : "已失效题目")}（${byChap[cid].length}）</div>`;
-    for (const qid of byChap[cid]) {
+  for (const cl of clusters) {
+    const jdBank = cl.cid.indexOf("jd:") === 0 ? bank[cl.cid] : null;
+    html += `<div class="sect">${esc(cl.label)}（${cl.ids.length} 题 · 累计错 ${cl.score} 次）</div>
+      <div class="card"><button class="btn ghost block" onclick="startCluster('${cl.cid}')">练这一组（${cl.ids.length}）</button>
+      ${cl.types.length ? `<div class="muted" style="margin-top:8px">题型：${esc(cl.types.join(" / "))}</div>` : ""}</div>`;
+    for (const qid of cl.ids) {
       const q = jdBank ? (jdBank.qs || []).find(x => x.id === qid) : findQ(qid);
+      const rv = reviewAll()[qid];
+      const dueTxt = rv ? (rv.due <= todayStr() ? "今天该复习" : rv.due + " 再复习") : "";
       html += `<div class="row-item" onclick="redoOne('${qid}')">
         <div style="flex:1"><div>${esc(q ? (q.stem || "[图片题]").slice(0, 40) : qid)}</div>
-        <div class="muted">错 ${w[qid].count} 次${q ? ` · ${q.type === "subjective" ? "看参考答案自评" : "答案 " + esc(q.answer)}` : ""}</div></div>
+        <div class="muted">错 ${w[qid].count} 次${dueTxt ? " · " + dueTxt : ""}${q ? ` · ${q.type === "subjective" ? "看参考答案自评" : "答案 " + esc(q.answer)}` : ""}</div></div>
         <span class="arrow">›</span></div>`;
     }
   }
@@ -1631,14 +1703,39 @@ function aiCfg() {
 }
 function aiReady() { const c = aiCfg(); return !!(c.base && c.model && c.key); }
 
-// ---- 请求层：90s 超时，网络/5xx/429 重试一次 ----
+// ---- Token 预算：默认 = 5 倍「一次 JD 解析（A/B/C 三路）」的实测用量 ----
+// 只在本机计数；换 Key/换服务商后可在「我 → AI 设置」重置
+const TOK_DEFAULT_PARSE = 30000;   // 首次解析实测出来之前，一次 JD 解析的估算值
+function tokUsed() { return Number(Store.get("tok_used", 0)) || 0; }
+function tokPerParse() { const v = Number(Store.get("tok_per_parse", 0)); return v > 0 ? v : TOK_DEFAULT_PARSE; }
+function tokBudget() { const v = Number(Store.get("tok_budget", 0)); return v > 0 ? v : tokPerParse() * 5; }
+function tokAdd(n) { if (isFinite(n) && n > 0) Store.set("tok_used", Math.round(tokUsed() + n)); }
+function fmtTok(n) { n = Number(n) || 0; return n >= 1e4 ? (n / 1e4).toFixed(1) + " 万" : String(n); }
+function tokEstimate(messages) {
+  let ch = 0;
+  for (const m of messages) { const c = m.content; ch += typeof c === "string" ? c.length : JSON.stringify(c || "").length; }
+  return Math.ceil(ch * 0.9);
+}
+function tokGuard(est) {
+  const used = tokUsed(), budget = tokBudget(), need = Math.max(0, Number(est) || 0);
+  if (used + need > budget) {
+    const err = new Error("本机 token 预算不够了（已用 " + fmtTok(used) + "，本次约需 " + fmtTok(need) + "，预算 " + fmtTok(budget) + "）。到「我 → AI 设置」重置用量，或调高预算再继续");
+    err.__budget = true;
+    throw err;
+  }
+}
+
+// ---- 请求层：超时（默认 90s），网络/5xx/429 重试一次 ----
 async function aiChat(messages, opt = {}) {
   const c = aiCfg();
   if (!c.base || !c.model || !c.key) throw new Error("尚未配置 AI 接口（base_url / 模型名 / Key）");
+  const est = tokEstimate(messages);
+  tokGuard(est);
   const url = /\/chat\/completions$/.test(c.base) ? c.base : c.base + "/chat/completions";
   const timeout = opt.timeout || 90000;
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeout);
+  tokAdd(est); // 先按估算记账，拿到真实 usage 后补差
   let r;
   try {
     r = await fetch(url, {
@@ -1649,7 +1746,11 @@ async function aiChat(messages, opt = {}) {
     });
   } catch (e) {
     clearTimeout(timer);
-    if (e.name === "AbortError") { const err = new Error("请求超时（" + Math.round(timeout / 1000) + "s）"); err.__retryable = true; throw err; }
+    if (e.name === "AbortError") {
+      const err = new Error("请求超时（" + Math.round(timeout / 1000) + "s 内没有返回）");
+      err.__retryable = !opt.noRetryTimeout;
+      throw err;
+    }
     const err = new Error("网络错误：" + (e.message || e)); err.__retryable = true; throw err;
   }
   clearTimeout(timer);
@@ -1660,10 +1761,42 @@ async function aiChat(messages, opt = {}) {
     err.__retryable = r.status === 429 || r.status >= 500;
     throw err;
   }
-  const j = await r.json();
-  const text = (((j.choices || [])[0] || {}).message || {}).content || "";
-  if (!text) throw new Error("接口返回空内容");
-  return parseJSONLoose(text);
+  let j;
+  try { j = await r.json(); }
+  catch (e) {
+    const err = new Error("接口返回的不是 JSON（HTTP " + r.status + "），多半是服务商网关报错页或者模型名不对");
+    err.__retryable = false; throw err;
+  }
+  // 有些中转站在 HTTP 200 里回 error 对象
+  if (j && j.error) {
+    const err = new Error("接口报错：" + ((j.error && j.error.message) || String(j.error)));
+    err.__retryable = false; throw err;
+  }
+  const act = (j && j.usage && isFinite(j.usage.total_tokens)) ? Number(j.usage.total_tokens) : 0;
+  if (act) tokAdd(act - est);
+  const ch = (j && j.choices && j.choices[0]) || {};
+  const msg = ch.message || {};
+  let text = "";
+  if (typeof msg.content === "string") text = msg.content;
+  else if (Array.isArray(msg.content)) text = msg.content.map(p => typeof p === "string" ? p : (p && (p.text || p.content)) || "").join("");
+  else if (typeof ch.text === "string") text = ch.text;
+  text = String(text || "").trim();
+  if (!act) tokAdd(Math.ceil(text.length * 0.9));
+  if (!text) {
+    const fr = ch.finish_reason ? "（finish_reason=" + ch.finish_reason + "）" : "";
+    const err = new Error("接口返回空内容" + fr + "：检查模型名是否正确、该服务商是否支持 OpenAI 格式的 chat/completions");
+    err.__retryable = false; throw err;
+  }
+  if (ch.finish_reason === "length") {
+    const err = new Error("输出超过 max_tokens 被截断（finish_reason=length），内容不完整无法解析。点「重试这一路」，或把岗位描述缩短后再试");
+    err.__retryable = false; throw err;
+  }
+  const parsed = parseJSONLoose(text);
+  if (parsed && parsed.__raw) {
+    const err = new Error("模型返回的不是 JSON：" + parsed.__raw.slice(0, 120));
+    err.__retryable = false; throw err;
+  }
+  return parsed;
 }
 function parseJSONLoose(text) {
   let s = String(text).trim();
@@ -1724,9 +1857,9 @@ ${ctx.company ? "\n公司简介：\n" + ctx.company : ""}
 ${ctx.resume ? "\n候选人简历：\n" + ctx.resume : ""}
 
 {
-  "questions": [{"q":"问题原文","type":"基础|深度|场景|行为","points":["考察点1","考察点2"],"answer":"参考答案150-300字，分点讲清"}]
+  "questions": [{"q":"问题原文","type":"基础|深度|场景|行为","points":["考察点1","考察点2"],"answer":"参考答案80-150字，分点讲清"}]
 }
-共 12-15 题，至少 4 道场景题（给真实业务情境问你怎么做）、3 道深度题。` }
+共 10-12 题，至少 4 道场景题（给真实业务情境问你怎么做）、3 道深度题。` }
   ];
 }
 
@@ -1776,6 +1909,16 @@ function settings() {
       <div id="s_msg" class="muted" style="margin-top:12px;min-height:20px"></div>
     </div>
     <div class="card">
+      <h2>Token 预算</h2>
+      <div id="s_tok" class="muted" style="margin-bottom:10px">${tokNote()}</div>
+      <h2>预算上限（token）</h2>
+      <input type="number" id="s_budget" min="1000" step="1000" value="${tokBudget()}">
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn" style="flex:1" onclick="saveBudget()">保存预算</button>
+        <button class="btn ghost" style="flex:1" onclick="resetTok()">重置用量</button>
+      </div>
+    </div>
+    <div class="card">
       <h2>简历</h2>
       <div class="muted" style="margin-bottom:12px">${res ? "已导入，约 " + res.length + " 字。匹配度会更准。" : "未导入（可选）。导入后匹配度与自我介绍更准。"}</div>
       <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
@@ -1788,6 +1931,23 @@ function saveAI(silent) {
   const key = (document.getElementById("s_key").value || "").trim();
   Store.set("ai_base", base); Store.set("ai_model", model); Store.set("ai_key", key);
   if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "已保存"; m.style.color = "var(--ok)"; } }
+}
+function tokNote() {
+  const used = tokUsed(), budget = tokBudget(), per = tokPerParse();
+  const measured = Number(Store.get("tok_per_parse", 0)) > 0;
+  const left = Math.floor(Math.max(0, budget - used) / per);
+  return "已用 " + fmtTok(used) + " / 预算 " + fmtTok(budget) + "；一次 JD 解析约 " + fmtTok(per) + (measured ? "（按最近一次完整解析实测）" : "（估算）") + "，最多还能解析 " + left + " 次。只在本机计数。";
+}
+function saveBudget() {
+  const n = Math.round(Number(document.getElementById("s_budget").value));
+  if (!isFinite(n) || n < 1000) { document.getElementById("s_tok").textContent = "预算至少 1000 token"; return; }
+  Store.set("tok_budget", n);
+  document.getElementById("s_tok").textContent = tokNote();
+}
+function resetTok() {
+  if (!confirm("把「已用」清零？预算不变。")) return;
+  Store.set("tok_used", 0);
+  document.getElementById("s_tok").textContent = tokNote();
 }
 async function testAI() {
   const m = document.getElementById("s_msg");
@@ -2177,14 +2337,14 @@ function jdSecCard(k, label) {
   const s = jdSectionState(k);
   if (s === "ok") return "";
   if (s === "err") return `<div class="jd-err"><b>${label}失败：</b>${esc(JD_ST.errors[k])}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('${k}')">重试这一路</button></div></div>`;
-  return `<div class="jd-loading"><span class="sp"></span>正在生成${label}…</div>`;
+  return `<div class="jd-loading"><span class="sp"></span>正在生成${label}…<span class="muted jd-el"></span></div>`;
 }
 
 function jdScoreHtml() {
   const A = JD_ST.A;
   if (!A) {
     if (JD_ST.errors.A) return `<div class="card"><div class="jd-err"><b>岗位分析失败：</b>${esc(JD_ST.errors.A)}<div style="margin-top:8px"><button class="btn ghost" onclick="jdRetry('A')">重试</button></div></div></div>`;
-    return `<div class="card"><div class="jd-loading"><span class="sp"></span>正在分析岗位…</div></div>`;
+    return `<div class="card"><div class="jd-loading"><span class="sp"></span>正在分析岗位…<span class="muted jd-el"></span></div></div>`;
   }
   const s = jdScore();
   const dimEntries = Object.entries(s.dims).filter(([k, v]) => k !== "综合" && isFinite(Number(v)));
@@ -2322,6 +2482,21 @@ function jdCopyFallback(text) {
 
 function jdSetTab(k) { JD_ST.tab = k; jdPaint(); }
 
+// 加载卡片里的「已等 Ns」，让转圈可见地在走；全部结束后停掉
+let jdElTimer = null, jdElStart = 0;
+function jdElSync() {
+  if (!JD_ST.loading) {
+    if (jdElTimer) { clearInterval(jdElTimer); jdElTimer = null; }
+    jdElStart = 0;
+    return;
+  }
+  if (!jdElStart) jdElStart = Date.now();
+  if (!jdElTimer) jdElTimer = setInterval(() => {
+    const sec = Math.max(0, Math.round((Date.now() - jdElStart) / 1000));
+    document.querySelectorAll(".jd-el").forEach(el => { el.textContent = " 已等 " + sec + "s"; });
+  }, 1000);
+}
+
 function jdPaint() {
   const st = JD_ST;
   let body = "";
@@ -2337,9 +2512,16 @@ function jdPaint() {
       <button class="btn ghost" style="flex:1" onclick="jdRerun()">重新分析</button>
       <button class="btn ghost" style="flex:1;color:var(--bad);border-color:var(--bad)" onclick="jdDelete()">删除</button>
     </div></div>`;
+  jdElSync();
 }
 
 function jdSettledAll() { return ["A", "B", "C"].every(k => JD_ST[k] || JD_ST.errors[k]); }
+
+// B 路输出最长（10-12 题 × 答案），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
+function jdOpts(k) {
+  if (k === "B") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
+  return { maxTokens: 6000, timeout: 120000 };
+}
 
 async function jdRun(input, force) {
   const { jd, company, city, salary } = input;
@@ -2359,9 +2541,10 @@ async function jdRun(input, force) {
   }
   JD_ST.loading = true; JD_ST.errors = {}; jdPaint();
   const ctx = { jd, company, city, salary, resume };
+  const tokStart = tokUsed();
   await Promise.all([["A", promptA(ctx)], ["B", promptB(ctx)], ["C", promptC(ctx)]].map(async ([k, msgs]) => {
     try {
-      const r = await aiChatRetry(msgs);
+      const r = await aiChatRetry(msgs, jdOpts(k));
       if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
       JD_ST[k] = r;
     } catch (e) { JD_ST.errors[k] = e.message || String(e); }
@@ -2370,6 +2553,10 @@ async function jdRun(input, force) {
   }));
   JD_ST.loading = false;
   JD_ST.hitId = id;
+  if (JD_ST.A && JD_ST.B && JD_ST.C) {
+    const d = tokUsed() - tokStart;
+    if (d > 0) Store.set("tok_per_parse", Math.round(d));
+  }
   if (JD_ST.A || JD_ST.B || JD_ST.C) {
     jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || jd.split("\n")[0].slice(0, 40) || "未命名岗位", jd, company, city, salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
   }
@@ -2384,7 +2571,7 @@ async function jdRetry(k) {
   jdPaint();
   const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : promptC(ctx);
   try {
-    const r = await aiChatRetry(msgs);
+    const r = await aiChatRetry(msgs, jdOpts(k));
     if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
     JD_ST[k] = r;
   } catch (e) { JD_ST.errors[k] = e.message || String(e); }
