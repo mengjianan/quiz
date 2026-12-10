@@ -170,7 +170,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const Store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem("jwz_" + k)); return v == null ? d : v; } catch { return d; } },
-  set(k, v) { localStorage.setItem("jwz_" + k, JSON.stringify(v)); }
+  set(k, v) { localStorage.setItem("jwz_" + k, JSON.stringify(v)); },
+  remove(k) { localStorage.removeItem("jwz_" + k); }
 };
 
 // ---------- 数据 ----------
@@ -1923,6 +1924,26 @@ function settings() {
       <div class="muted" style="margin-bottom:12px">${res ? "已导入，约 " + res.length + " 字。匹配度会更准。" : "未导入（可选）。导入后匹配度与自我介绍更准。"}</div>
       <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
     </div>
+    <div class="card">
+      <h2>历史同步</h2>
+      <div class="muted" style="margin-bottom:12px">把 JD 解析历史存到你自己的 Gitee 私有代码片段，多台设备用同一个口令就能看到同一份历史。令牌和口令都只存在本机。</div>
+      <input type="password" id="s_sync_token" placeholder="Gitee 私人令牌（需勾 gists 权限）" value="${esc(syncCfg().token)}">
+      <input type="password" id="s_sync_pass" placeholder="同步口令，至少 6 位，每台设备填同一个" value="${esc(syncCfg().pass)}" style="margin-top:8px">
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn" style="flex:1" onclick="syncSave()">保存并同步</button>
+        <button class="btn ghost" style="flex:1" onclick="syncNow()"${syncReady() ? "" : " disabled"}>立即同步</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <button class="btn ghost" style="flex:1" onclick="syncRebuild()"${syncReady() ? "" : " disabled"}>重新建片段</button>
+        <button class="btn ghost" style="flex:1" onclick="syncOff()">断开同步</button>
+      </div>
+      <div id="sync_note" class="muted" style="margin-top:12px;min-height:20px">${esc(syncNote())}</div>
+      <div style="display:flex;gap:10px;margin-top:10px">
+        <button class="btn ghost" style="flex:1" onclick="syncExport()">导出 JSON</button>
+        <button class="btn ghost" style="flex:1" onclick="syncImport()">导入 JSON</button>
+      </div>
+      <div class="muted" style="margin-top:10px">不想给令牌？导出 JSON 拷到另一台设备再导入，效果一样，只是要手动。</div>
+    </div>
     <div class="muted" style="margin:0 16px 20px">提示：deepseek / 硅基流动 / 通义 / glm 等 OpenAI 兼容服务都能用。费用按 token 计，一次解析约几厘到几分钱。</div>`;
 }
 function saveAI(silent) {
@@ -2020,6 +2041,7 @@ function jsonToResumeText(j) {
 function jdHome() {
   header("JD解析");
   const hist = jdHistGet();
+  syncOnOpen();
   $("#main").innerHTML = `
     <div class="card">
       <div style="font-size:15px;font-weight:600;margin-bottom:6px">粘贴岗位 JD，自动解析</div>
@@ -2290,16 +2312,215 @@ function clearJD() {
 
 // ---- 历史与缓存 ----
 function jdHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
-function jdHistGet() { return Store.get("jd_hist", []); }
+function jdHistRaw() { return Store.get("jd_hist", []); }
+function jdHistGet() { return jdHistRaw().filter(x => !x.del); }
 function jdHistSave(entry) {
-  const h = jdHistGet().filter(x => x.id !== entry.id);
+  const h = jdHistRaw().filter(x => x.id !== entry.id);
   h.unshift(entry);
   Store.set("jd_hist", h.slice(0, 20));
+  syncSoon();
 }
 function jdHistDel(id) {
   if (!confirm("删除这条解析记录？")) return;
-  Store.set("jd_hist", jdHistGet().filter(x => x.id !== id));
+  // 留一条墓碑，ts 胜过远端同 id 记录，下次同步才会真的删掉
+  const h = jdHistRaw().filter(x => x.id !== id);
+  h.push({ id, ts: Date.now(), del: 1 });
+  Store.set("jd_hist", h);
+  syncSoon();
   go("jd");
+}
+
+// ---- 跨设备同步（Gitee 代码片段 + AES-GCM） ----
+// 令牌和口令只在本机；远端只存密文
+const SYNC_API = "https://gitee.com/api/v5/gists";
+const SYNC_FILE = "jd-hist.json";
+const SYNC_SALT = "hamster-jd-sync-v1";
+const SYNC_INTERVAL = 120000, SYNC_DELAY = 8000;
+let SYNC_ST = { msg: "", busy: false, err: "" };
+function syncCfg() { return { token: Store.get("sync_token", ""), pass: Store.get("sync_pass", ""), gist: Store.get("sync_gist", ""), ts: Number(Store.get("sync_ts", 0)) || 0 }; }
+function syncReady() { const c = syncCfg(); return !!(c.token && c.pass && window.crypto && crypto.subtle); }
+function syncClock(ts) { return new Date(ts).toLocaleString(); }
+function syncNote() {
+  const c = syncCfg();
+  if (!syncReady()) return "未开启。填 Gitee 令牌和同步口令（口令在每台设备上填同一个），历史就会自动在多台设备间对齐。";
+  return "已开启" + (c.gist ? "，代码片段 " + c.gist : "，首次同步时自动创建代码片段") + "；上次同步 " + (c.ts ? syncClock(c.ts) : "还没同步过") + "。";
+}
+async function syncKey(pass) {
+  const raw = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: new TextEncoder().encode(SYNC_SALT), iterations: 200000, hash: "SHA-256" }, raw, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+function b64enc(buf) {
+  const u = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+  return btoa(s);
+}
+function b64dec(s) {
+  const b = atob(s), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return u;
+}
+async function syncEnc(pass, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await syncKey(pass), new TextEncoder().encode(JSON.stringify(obj)));
+  return b64enc(iv) + "." + b64enc(ct);
+}
+async function syncDec(pass, blob) {
+  const [i, c] = String(blob || "").split(".");
+  if (!i || !c) throw new Error("远端内容格式不对，或者同步口令不对");
+  const iv = b64dec(i), ct = b64dec(c);
+  let pt;
+  try { pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await syncKey(pass), ct); }
+  catch (e) { throw new Error("远端内容和本机同步口令对不上，两台设备填同一个口令"); }
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+// 按 id 归一，ts 大的覆盖小的，倒序截 20 条
+function syncMerge(a, b) {
+  const m = new Map();
+  [...a, ...b].forEach(r => { const o = m.get(r.id); if (!o || Number(r.ts) > Number(o.ts)) m.set(r.id, r); });
+  return [...m.values()].sort((x, y) => Number(y.ts) - Number(x.ts)).slice(0, 20);
+}
+async function syncApi(url, init) {
+  const c = syncCfg();
+  const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", Authorization: "token " + c.token } });
+  const txt = await res.text();
+  let data = null;
+  try { data = JSON.parse(txt); } catch (e) {}
+  if (!res.ok) {
+    if (res.status === 401) throw new Error("令牌无效或没勾 gists 权限");
+    if (res.status === 404) throw new Error("代码片段不存在（可能在 Gitee 上被删了），点「重新建片段」");
+    throw new Error("Gitee 接口返回 " + res.status + (data && data.message ? "：" + data.message : ""));
+  }
+  return data;
+}
+async function syncFetch(c) {
+  const d = c.gist ? await syncApi(SYNC_API + "/" + encodeURIComponent(c.gist), { method: "GET" }) : await syncApi(SYNC_API + "?per_page=100", { method: "GET" });
+  if (!c.gist) {
+    const hit = (Array.isArray(d) ? d : []).find(g => String(g.description || "").indexOf("hamster-jd-history") === 0);
+    if (!hit) return null;
+    Store.set("sync_gist", hit.id); c.gist = hit.id;
+  }
+  const f = d && d.files && d.files[SYNC_FILE];
+  return f ? f.content : null;
+}
+async function syncPut(c, remote, local) {
+  const body = JSON.stringify({ description: "hamster-jd-history", public: false, files: { [SYNC_FILE]: { content: await syncEnc(c.pass, { v: 1, env: remote, ts: Date.now(), items: syncMerge(local, remote) }) } } });
+  if (!c.gist) {
+    const d = await syncApi(SYNC_API, { method: "POST", body });
+    Store.set("sync_gist", d.id);
+  } else {
+    await syncApi(SYNC_API + "/" + encodeURIComponent(c.gist), { method: "PATCH", body });
+  }
+}
+let SYNC_BUSY = false;
+async function syncPull(silent) {
+  if (!syncReady() || SYNC_BUSY) return;
+  SYNC_BUSY = true;
+  try { await syncPull0(silent); } finally { SYNC_BUSY = false; }
+}
+async function syncPull0(silent) {
+  const c = syncCfg(), local = jdHistRaw();
+  let changed = false;
+  try {
+    const raw = await syncFetch(c);
+    if (!raw) { await syncPut(c, [], local); }
+    else {
+      const r = raw.charAt(0) === "{" ? (raw.charAt(1) === '"' ? JSON.parse(raw) : null) : await syncDec(c.pass, raw);
+      if (!r || !Array.isArray(r.items)) throw new Error("远端内容和本机口令对不上（同步口令不一致？）");
+      const merged = syncMerge(local, r.items);
+      changed = JSON.stringify(merged.map(x => [x.id, x.ts])) !== JSON.stringify(local.map(x => [x.id, x.ts]));
+      Store.set("jd_hist", merged);
+      if (!c.gist || merged.length !== r.items.length || merged.some((x, i) => !r.items[i] || x.id !== r.items[i].id)) await syncPut(c, r.items, merged);
+    }
+    Store.set("sync_ts", Date.now());
+    SYNC_ST.err = "";
+    if (!silent) SYNC_ST.msg = "同步完成，本机 " + jdHistGet().length + " 条";
+  } catch (e) {
+    SYNC_ST.err = e.message;
+    if (!silent) SYNC_ST.msg = "同步失败：" + e.message;
+  }
+  syncPaint();
+  if (changed && state.view === "jd") render();
+}
+let syncTimer = 0, syncBusy = false;
+async function syncPush() {
+  if (!syncReady() || syncBusy) return;
+  syncBusy = true;
+  try { await syncPull(true); } finally { syncBusy = false; }
+}
+// 本地改动后延迟推一次；拉的时候用到的本机历史是存储里的最新值
+function syncSoon() {
+  if (!syncReady()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncPush, SYNC_DELAY);
+}
+// 打开 JD 首页静默拉，2 分钟内不重复
+function syncOnOpen() {
+  const c = syncCfg();
+  if (syncReady() && Date.now() - c.ts > SYNC_INTERVAL) syncPull(true);
+}
+function syncPaint() {
+  const n = document.getElementById("sync_note");
+  if (!n) return;
+  n.textContent = (SYNC_ST.msg || syncNote()) + (SYNC_ST.err ? "（" + SYNC_ST.err + "）" : "");
+  n.style.color = SYNC_ST.err ? "var(--bad)" : "";
+}
+async function syncSave() {
+  const token = (document.getElementById("s_sync_token").value || "").trim();
+  const pass = document.getElementById("s_sync_pass").value || "";
+  if (!token || !pass) { SYNC_ST.msg = "令牌和口令都要填"; SYNC_ST.err = ""; syncPaint(); return; }
+  if (pass.length < 6) { SYNC_ST.msg = "口令至少 6 位"; SYNC_ST.err = ""; syncPaint(); return; }
+  const old = syncCfg();
+  if (old.gist && (old.token !== token || old.pass !== pass)) Store.remove("sync_gist");
+  Store.set("sync_token", token); Store.set("sync_pass", pass);
+  SYNC_ST.busy = true; SYNC_ST.msg = "同步中…"; SYNC_ST.err = ""; syncPaint();
+  await syncPull(false);
+  SYNC_ST.busy = false;
+  if (state.view === "settings") { settings(); syncPaint(); } else syncPaint();
+}
+async function syncNow() {
+  SYNC_ST.msg = "同步中…"; SYNC_ST.err = ""; syncPaint();
+  await syncPull(false);
+}
+async function syncRebuild() {
+  if (!confirm("在 Gitee 上重新建一个代码片段？旧片段里的历史不再自动同步。")) return;
+  Store.remove("sync_gist");
+  await syncNow();
+  if (state.view === "settings") settings();
+}
+async function syncOff() {
+  if (!confirm("关闭同步？本机历史保留，Gitee 上的片段不删（去 Gitee 手动删）。")) return;
+  ["sync_gist", "sync_ts", "sync_token", "sync_pass"].forEach(k => Store.remove(k));
+  SYNC_ST.msg = ""; SYNC_ST.err = "";
+  if (state.view === "settings") settings();
+}
+function syncExport() {
+  const blob = new Blob([JSON.stringify({ v: 1, items: jdHistGet() }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "jd-hist-" + new Date().toISOString().slice(0, 10) + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function syncImport() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = () => {
+    const file = inp.files && inp.files[0];
+    if (!file) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(rd.result);
+        if (!Array.isArray(d.items)) throw new Error("不是历史文件");
+        Store.set("jd_hist", syncMerge(jdHistRaw(), d.items.filter(x => x && x.id)));
+        syncSoon();
+        go("jd");
+      } catch (e) { alert("导入失败：" + e.message); }
+    };
+    rd.readAsText(file);
+  };
+  inp.click();
 }
 
 // ---- 结果页状态与渲染 ----
