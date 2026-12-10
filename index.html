@@ -1895,10 +1895,10 @@ function settings() {
   $("#main").innerHTML = `
     <div class="card">
       <h2>接口地址 base_url</h2>
-      <input type="text" id="s_base" placeholder="https://api.deepseek.com/v1" value="${esc(c.base)}">
+      <input type="password" id="s_base" placeholder="https://api.deepseek.com/v1" value="${esc(c.base)}">
       <div class="muted" style="margin:6px 0 16px">OpenAI 兼容接口，填到 /v1 为止，程序自动拼 /chat/completions</div>
       <h2>模型名</h2>
-      <input type="text" id="s_model" placeholder="deepseek-chat / glm-5 / gpt-4o-mini" value="${esc(c.model)}">
+      <input type="password" id="s_model" placeholder="deepseek-chat / glm-5 / gpt-4o-mini" value="${esc(c.model)}">
       <div class="muted" style="margin:6px 0 16px">按你的服务商实际支持的模型名填</div>
       <h2>API Key</h2>
       <input type="password" id="s_key" placeholder="sk-..." value="${esc(c.key)}">
