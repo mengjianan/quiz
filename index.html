@@ -92,7 +92,7 @@ h2{font-size:16px;font-weight:600;margin:16px 16px 4px}
 .prog{display:flex;gap:3px;height:5px;margin:8px 0}
 .prog>i{flex:1;background:var(--line);border-radius:2px}
 .prog>i.ok{background:var(--ok)}.prog>i.bad{background:var(--bad)}
-textarea,input[type=number],input[type=password]{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;background:var(--card);color:var(--fg)}
+textarea,input[type=number],input[type=password],input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;background:var(--card);color:var(--fg)}
 table.mini{width:100%;border-collapse:collapse;font-size:13px}
 table.mini td{padding:5px 2px;border-bottom:1px solid var(--line)}
 table.mini td:last-child{text-align:right;color:var(--sub)}
@@ -1788,6 +1788,8 @@ async function aiChat(messages, opt = {}) {
     const err = new Error("接口返回空内容" + fr + "：检查模型名是否正确、该服务商是否支持 OpenAI 格式的 chat/completions");
     err.__retryable = false; throw err;
   }
+  // 连通性测试只要原文，不强求 JSON
+  if (opt.raw) return { __text: text };
   if (ch.finish_reason === "length") {
     const err = new Error("输出超过 max_tokens 被截断（finish_reason=length），内容不完整无法解析。点「重试这一路」，或把岗位描述缩短后再试");
     err.__retryable = false; throw err;
@@ -1976,8 +1978,8 @@ async function testAI() {
   if (!aiReady()) { m.textContent = "先填完整 base_url / 模型名 / Key"; m.style.color = "var(--bad)"; return; }
   m.textContent = "测试中…"; m.style.color = "var(--sub)";
   try {
-    const r = await aiChat([{ role: "user", content: "只回复两个字：可用" }], { timeout: 30000, maxTokens: 16 });
-    m.textContent = "✓ 连通正常" + ((r && r.__raw) ? "（返回非 JSON，但接口可用）" : "");
+    const r = await aiChat([{ role: "user", content: "只回复两个字：可用" }], { timeout: 30000, maxTokens: 16, raw: true });
+    m.textContent = "✓ 连通正常（模型回复：" + String((r && r.__text) || "").slice(0, 40) + "）";
     m.style.color = "var(--ok)";
   } catch (e) { m.textContent = "✗ " + (e.message || e); m.style.color = "var(--bad)"; }
 }
