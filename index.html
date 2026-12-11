@@ -168,9 +168,24 @@ table.mini td:last-child{text-align:right;color:var(--sub)}
 const LOGIN_PWD = "cat"; // 入口密码：改这里（注：静态页的门槛密码，防路过的访客，防不了看源码）
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function lsAvail() {
+  try { localStorage.setItem("jwz_probe", "1"); localStorage.removeItem("jwz_probe"); return true; } catch { return false; }
+}
 const Store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem("jwz_" + k)); return v == null ? d : v; } catch { return d; } },
-  set(k, v) { localStorage.setItem("jwz_" + k, JSON.stringify(v)); },
+  set(k, v) {
+    const s = JSON.stringify(v), key = "jwz_" + k;
+    let err = null;
+    try { localStorage.setItem(key, s); return; } catch (e) { err = e; }
+    // 可再生的缓存（时政热点、每日源）先让路，再试一次
+    try {
+      Object.keys(localStorage).filter(x => x.startsWith("jwz_hot_") || x.startsWith("jwz_feed_")).forEach(x => localStorage.removeItem(x));
+      localStorage.setItem(key, s); return;
+    } catch (e) { err = e; }
+    throw new Error(/quota/i.test(err && err.name || "") || /quota/i.test(err && err.message || "")
+      ? "本机存储已满（这个浏览器给本站的空间用完了），这次的「" + k + "」没存进去"
+      : "本机存储不可用或已被浏览器清空，记录关掉浏览器就会丢");
+  },
   remove(k) { localStorage.removeItem("jwz_" + k); }
 };
 
@@ -1089,7 +1104,7 @@ async function migrateIds() {
 // ===== 时政热点（每日自动更新：打开即拉两个开源每日源，localStorage 兜底）=====
 function hotCache(k, v) {
   if (v === undefined) { try { return JSON.parse(localStorage.getItem("jwz_hot_" + k)); } catch (e) { return null; } }
-  localStorage.setItem("jwz_hot_" + k, JSON.stringify({ t: Date.now(), v }));
+  try { localStorage.setItem("jwz_hot_" + k, JSON.stringify({ t: Date.now(), v })); } catch (e) {}
 }
 // 带超时的 fetch（外网源挂起时 8s 中止走回退链，绝不永久卡住）
 async function fetchTO(url, opts = {}, ms = 8000) {
@@ -1710,7 +1725,7 @@ const TOK_DEFAULT_PARSE = 30000;   // 首次解析实测出来之前，一次 JD
 function tokUsed() { return Number(Store.get("tok_used", 0)) || 0; }
 function tokPerParse() { const v = Number(Store.get("tok_per_parse", 0)); return v > 0 ? v : TOK_DEFAULT_PARSE; }
 function tokBudget() { const v = Number(Store.get("tok_budget", 0)); return v > 0 ? v : tokPerParse() * 5; }
-function tokAdd(n) { if (isFinite(n) && n > 0) Store.set("tok_used", Math.round(tokUsed() + n)); }
+function tokAdd(n) { if (isFinite(n) && n > 0) { try { Store.set("tok_used", Math.round(tokUsed() + n)); } catch (e) {} } }
 function fmtTok(n) { n = Number(n) || 0; return n >= 1e4 ? (n / 1e4).toFixed(1) + " 万" : String(n); }
 function tokEstimate(messages) {
   let ch = 0;
@@ -1946,14 +1961,22 @@ function settings() {
       </div>
       <div class="muted" style="margin-top:10px">不想给令牌？导出 JSON 拷到另一台设备再导入，效果一样，只是要手动。</div>
     </div>
+    <div class="card">
+      <h2>本机存储</h2>
+      <div id="st_note" class="muted" style="white-space:pre-line">${esc(storeNote())}</div>
+      <button class="btn ghost block" style="margin-top:12px" onclick="storeCheck()">检查存储</button>
+      <div id="st_msg" class="muted" style="margin-top:10px;min-height:20px"></div>
+    </div>
     <div class="muted" style="margin:0 16px 20px">提示：deepseek / 硅基流动 / 通义 / glm 等 OpenAI 兼容服务都能用。费用按 token 计，一次解析约几厘到几分钱。</div>`;
 }
 function saveAI(silent) {
   const base = (document.getElementById("s_base").value || "").trim().replace(/\/+$/, "");
   const model = (document.getElementById("s_model").value || "").trim();
   const key = (document.getElementById("s_key").value || "").trim();
-  Store.set("ai_base", base); Store.set("ai_model", model); Store.set("ai_key", key);
+  try { Store.set("ai_base", base); Store.set("ai_model", model); Store.set("ai_key", key); }
+  catch (e) { if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "✗ " + e.message; m.style.color = "var(--bad)"; } } return false; }
   if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "已保存"; m.style.color = "var(--ok)"; } }
+  return true;
 }
 function tokNote() {
   const used = tokUsed(), budget = tokBudget(), per = tokPerParse();
@@ -1982,6 +2005,33 @@ async function testAI() {
     m.textContent = "✓ 连通正常（模型回复：" + String((r && r.__text) || "").slice(0, 40) + "）";
     m.style.color = "var(--ok)";
   } catch (e) { m.textContent = "✗ " + (e.message || e); m.style.color = "var(--bad)"; }
+}
+function storeKB() {
+  let n = 0;
+  Object.keys(localStorage).forEach(k => { if (k.startsWith("jwz_")) n += k.length + (localStorage.getItem(k) || "").length; });
+  return (n * 2 / 1024).toFixed(0);
+}
+function storeNote() {
+  const ls = lsAvail();
+  return [
+    "本页地址：" + location.origin + location.pathname,
+    "存储：" + (ls ? "可写入" : "不可用（无痕/隐私模式，或浏览器禁止本站保存数据）"),
+    "已存：" + storeKB() + " KB · JD 历史 " + jdHistRaw().length + " 条 · AI 设置 " + (aiReady() ? "已填" : "未填") + " · Gitee 令牌 " + (syncCfg().token ? "已填" : "未填"),
+    "换网址（Gitee Pages / 本地文件 / github.io）等于换一份存储，各存各的。"
+  ].join("\n");
+}
+function storeCheck() {
+  const m = document.getElementById("st_msg");
+  try {
+    const t = String(Date.now());
+    Store.set("probe", t);
+    const ok = Store.get("probe", "") === t;
+    Store.remove("probe");
+    m.textContent = ok ? "✓ 写入和读回都正常，关掉浏览器记录会留着" : "✗ 写入读回对不上，记录留不住";
+    m.style.color = ok ? "var(--ok)" : "var(--bad)";
+  } catch (e) { m.textContent = "✗ " + (e.message || e); m.style.color = "var(--bad)"; }
+  const n = document.getElementById("st_note");
+  if (n) n.textContent = storeNote();
 }
 
 // ---- 简历页 ----
