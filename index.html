@@ -15,8 +15,10 @@ body{font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;back
 #app{max-width:640px;margin:0 auto;min-height:100vh;padding-bottom:64px}
 .topbar{position:sticky;top:0;background:var(--bg);z-index:10;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
 .topbar h1{font-size:19px;font-weight:600}
-.topbar .row{display:flex;align-items:center;gap:10px}
-.topbar .back{background:none;border:none;font-size:20px;color:var(--fg);cursor:pointer;padding:0 4px}
+.topbar .timer{position:relative;z-index:1;margin-left:auto}
+.topbar .row{display:flex;align-items:center;gap:10px;position:relative;min-height:28px}
+.topbar .row h1{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 44px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.topbar .back{background:none;border:none;font-size:20px;color:var(--fg);cursor:pointer;padding:0 4px;position:relative;z-index:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 16px}
 h2{font-size:16px;font-weight:600;margin:16px 16px 4px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:8px;padding:10px 18px;font-size:15px;cursor:pointer;user-select:none}
