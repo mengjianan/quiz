@@ -857,9 +857,14 @@ function me() {
     </div>
     <input type="file" id="impfile" accept=".json" style="display:none" onchange="importData(this.files[0])">
     <button class="btn ghost block" style="margin-top:10px;color:var(--bad);border-color:var(--bad)"
-      onclick="if(confirm('确定清空全部学习记录？')){Object.keys(localStorage).filter(k=>k.startsWith('jwz_')).forEach(k=>localStorage.removeItem(k));render()}">清空全部数据</button>
+      onclick="clearStudy()">清空做题记录</button>
     <button class="btn ghost block" style="margin-top:10px" onclick="logout()">退出登录</button>
   </div>`;
+}
+function clearStudy() {
+  if (!confirm("清除做题记录和复习进度？\nAI 设置、Gitee 令牌、JD 历史、简历原文都会保留。")) return;
+  ["wrong", "last", "review", "stats", "mocks"].forEach(k => Store.remove(k));
+  render();
 }
 function exportData() {
   const data = {};
