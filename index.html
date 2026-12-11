@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hamster</title>
 <meta name="theme-color" content="#fafafa">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1925,13 +1927,14 @@ function settings() {
       <input type="text" id="s_model" placeholder="deepseek-chat / glm-5 / gpt-4o-mini" value="${esc(c.model)}">
       <div class="muted" style="margin:6px 0 16px">按你的服务商实际支持的模型名填</div>
       <h2>API Key</h2>
-      <input type="password" id="s_key" placeholder="sk-..." value="${esc(c.key)}">
+      <input type="password" id="s_key" autocomplete="off" placeholder="${c.key ? "已保存（不显示），要更换直接输入新的" : "sk-..."}" value="">
       <div class="muted" style="margin:6px 0 18px">Key 只存在本机浏览器 localStorage，不会上传到任何服务器</div>
       <div style="display:flex;gap:10px">
         <button class="btn" style="flex:1" onclick="saveAI()">保存</button>
         <button class="btn ghost" style="flex:1" onclick="testAI()">测试连通</button>
       </div>
       <div id="s_msg" class="muted" style="margin-top:12px;min-height:20px"></div>
+      <button class="btn ghost block" style="margin-top:10px" onclick="aiClearKey()">清除本机 API Key</button>
     </div>
     <div class="card">
       <h2>Token 预算</h2>
@@ -1951,8 +1954,8 @@ function settings() {
     <div class="card">
       <h2>历史同步</h2>
       <div class="muted" style="margin-bottom:12px">把 JD 解析历史存到你自己的 Gitee 私有代码片段，多台设备用同一个口令就能看到同一份历史。令牌和口令都只存在本机。</div>
-      <input type="password" id="s_sync_token" placeholder="Gitee 私人令牌（需勾 gists 权限）" value="${esc(syncCfg().token)}">
-      <input type="password" id="s_sync_pass" placeholder="同步口令，至少 6 位，每台设备填同一个" value="${esc(syncCfg().pass)}" style="margin-top:8px">
+      <input type="password" id="s_sync_token" autocomplete="off" placeholder="${syncCfg().token ? "已保存（不显示），要更换直接输入新的" : "Gitee 私人令牌（需勾 gists 权限）"}" value="">
+      <input type="password" id="s_sync_pass" autocomplete="off" placeholder="${syncCfg().pass ? "已保存（不显示），要更换直接输入新的" : "同步口令，至少 6 位，每台设备填同一个"}" value="" style="margin-top:8px">
       <div style="display:flex;gap:10px;margin-top:12px">
         <button class="btn" style="flex:1" onclick="syncSave()">保存并同步</button>
         <button class="btn ghost" style="flex:1" onclick="syncNow()"${syncReady() ? "" : " disabled"}>立即同步</button>
@@ -1976,14 +1979,33 @@ function settings() {
     </div>
     <div class="muted" style="margin:0 16px 20px">提示：deepseek / 硅基流动 / 通义 / glm 等 OpenAI 兼容服务都能用。费用按 token 计，一次解析约几厘到几分钱。</div>`;
 }
+function aiBaseErr(base) {
+  if (!base) return "";
+  if (/^https:\/\//i.test(base)) return "";
+  if (/^http:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(base)) return "";
+  return "接口地址要 https:// 开头（http 会把 Key 明文发出去）；本机调试才可用 http://localhost";
+}
 function saveAI(silent) {
   const base = (document.getElementById("s_base").value || "").trim().replace(/\/+$/, "");
   const model = (document.getElementById("s_model").value || "").trim();
-  const key = (document.getElementById("s_key").value || "").trim();
+  const keyIn = (document.getElementById("s_key").value || "").trim();
+  const be = aiBaseErr(base);
+  if (be) { if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "✗ " + be; m.style.color = "var(--bad)"; } } return false; }
+  const key = keyIn || String(Store.get("ai_key", "") || "");
   try { Store.set("ai_base", base); Store.set("ai_model", model); Store.set("ai_key", key); }
   catch (e) { if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "✗ " + e.message; m.style.color = "var(--bad)"; } } return false; }
+  const k = document.getElementById("s_key");
+  if (k) { k.value = ""; k.placeholder = key ? "已保存（不显示），要更换直接输入新的" : "sk-..."; }
   if (!silent) { const m = document.getElementById("s_msg"); if (m) { m.textContent = "已保存"; m.style.color = "var(--ok)"; } }
   return true;
+}
+function aiClearKey() {
+  if (!confirm("清除本机保存的 API Key？下次解析前要重新填。")) return;
+  Store.remove("ai_key");
+  const k = document.getElementById("s_key");
+  if (k) { k.value = ""; k.placeholder = "sk-..."; }
+  const m = document.getElementById("s_msg");
+  if (m) { m.textContent = "Key 已清除"; m.style.color = "var(--ok)"; }
 }
 function tokNote() {
   const used = tokUsed(), budget = tokBudget(), per = tokPerParse();
@@ -2004,7 +2026,8 @@ function resetTok() {
 }
 async function testAI() {
   const m = document.getElementById("s_msg");
-  saveAI(true);
+  if (!m) return;
+  if (!saveAI()) return;
   if (!aiReady()) { m.textContent = "先填完整 base_url / 模型名 / Key"; m.style.color = "var(--bad)"; return; }
   m.textContent = "测试中…"; m.style.color = "var(--sub)";
   try {
@@ -2479,21 +2502,23 @@ async function syncPull(silent) {
 }
 async function syncPull0(silent) {
   const c = syncCfg(), local = jdHistRaw();
-  let changed = false;
+  let changed = false, plainRemote = false;
   try {
     const raw = await syncFetch(c);
     if (!raw) { await syncPut(c, [], local); }
     else {
-      const r = raw.charAt(0) === "{" ? (raw.charAt(1) === '"' ? JSON.parse(raw) : null) : await syncDec(c.pass, raw);
+      const plain = raw.charAt(0) === "{";
+      const r = plain ? (raw.charAt(1) === '"' ? JSON.parse(raw) : null) : await syncDec(c.pass, raw);
       if (!r || !Array.isArray(r.items)) throw new Error("远端内容和本机口令对不上（同步口令不一致？）");
+      plainRemote = plain;
       const merged = syncMerge(local, r.items);
       changed = JSON.stringify(merged.map(x => [x.id, x.ts])) !== JSON.stringify(local.map(x => [x.id, x.ts]));
       Store.set("jd_hist", merged);
-      if (!c.gist || merged.length !== r.items.length || merged.some((x, i) => !r.items[i] || x.id !== r.items[i].id)) await syncPut(c, r.items, merged);
+      if (plain || !c.gist || merged.length !== r.items.length || merged.some((x, i) => !r.items[i] || x.id !== r.items[i].id)) await syncPut(c, r.items, merged);
     }
     Store.set("sync_ts", Date.now());
     SYNC_ST.err = "";
-    if (!silent) SYNC_ST.msg = "同步完成，本机 " + jdHistGet().length + " 条";
+    if (!silent) SYNC_ST.msg = "同步完成，本机 " + jdHistGet().length + " 条" + (plainRemote ? "；远端原是明文格式，已改写成密文" : "");
   } catch (e) {
     SYNC_ST.err = e.message;
     if (!silent) SYNC_ST.msg = "同步失败：" + e.message;
@@ -2525,11 +2550,11 @@ function syncPaint() {
   n.style.color = SYNC_ST.err ? "var(--bad)" : "";
 }
 async function syncSave() {
-  const token = (document.getElementById("s_sync_token").value || "").trim();
-  const pass = document.getElementById("s_sync_pass").value || "";
+  const old = syncCfg();
+  const token = (document.getElementById("s_sync_token").value || "").trim() || old.token;
+  const pass = document.getElementById("s_sync_pass").value || old.pass;
   if (!token || !pass) { SYNC_ST.msg = "令牌和口令都要填"; SYNC_ST.err = ""; syncPaint(); return; }
   if (pass.length < 6) { SYNC_ST.msg = "口令至少 6 位"; SYNC_ST.err = ""; syncPaint(); return; }
-  const old = syncCfg();
   if (old.gist && (old.token !== token || old.pass !== pass)) Store.remove("sync_gist");
   Store.set("sync_token", token); Store.set("sync_pass", pass);
   SYNC_ST.busy = true; SYNC_ST.msg = "同步中…"; SYNC_ST.err = ""; syncPaint();
@@ -2554,6 +2579,7 @@ async function syncOff() {
   if (state.view === "settings") settings();
 }
 function syncExport() {
+  if (!confirm("导出的 JSON 是明文（含完整 JD 与简历内容），别传到公开的地方。继续？")) return;
   const blob = new Blob([JSON.stringify({ v: 1, items: jdHistGet() }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
