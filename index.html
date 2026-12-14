@@ -228,29 +228,33 @@ function todayStr() { return new Date().toISOString().slice(0, 10); }
 function dayAdd(n) { return new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); }
 function reviewAll() { return Store.get("review", {}); }
 function reviewDue() { const rv = reviewAll(), t = todayStr(); return Object.keys(rv).filter(k => (rv[k].due || "") <= t); }
+// 与远端同步会留下删除墓碑，读错题一律走这里，别直接 Object.keys(Store.get("wrong"))
+function wrongAll() { const w = Store.get("wrong", {}), out = {}; Object.keys(w).forEach(k => { if (!w[k].del) out[k] = w[k]; }); return out; }
 
 function bump(qid, correct) {
+  const now = Date.now();
   const rec = Store.get("rec", {});
   const r = rec[qid] || (rec[qid] = { n: 0, c: 0 });
-  r.n++; if (correct) r.c++;
+  r.n++; if (correct) r.c++; r.ts = now;
   Store.set("rec", rec);
   const today = todayStr();
   const st = Store.get("stats", {});
   const d = st[today] || (st[today] = { n: 0, c: 0 });
-  d.n++; if (correct) d.c++;
+  d.n++; if (correct) d.c++; d.ts = now;
   Store.set("stats", st);
   const wrong = Store.get("wrong", {});
-  if (!correct) { const w = wrong[qid] || (wrong[qid] = { count: 0 }); w.count++; Store.set("wrong", wrong); }
-  else if (wrong[qid]) { delete wrong[qid]; Store.set("wrong", wrong); }
+  if (!correct) { const w = wrong[qid] || (wrong[qid] = { count: 0 }); w.count++; w.ts = now; Store.set("wrong", wrong); }
+  else if (wrong[qid] && !wrong[qid].del) { wrong[qid] = { ts: now, del: 1 }; Store.set("wrong", wrong); }
   const rv = reviewAll();
-  if (!correct) { rv[qid] = { lvl: 0, due: today, last: Date.now() }; Store.set("review", rv); }
+  if (!correct) { rv[qid] = { lvl: 0, due: today, last: now }; Store.set("review", rv); }
   else if (rv[qid]) {
     const e = rv[qid];
     e.lvl = Math.min((e.lvl || 0) + 1, REVIEW_DAYS.length);
     e.due = dayAdd(REVIEW_DAYS[e.lvl - 1]);
-    e.last = Date.now();
+    e.last = now;
     Store.set("review", rv);
   }
+  syncSoon();
 }
 
 // ---------- 视图 ----------
@@ -283,7 +287,7 @@ function render() {
 }
 function login() {
   const v = document.getElementById("pwd").value;
-  if (v === LOGIN_PWD) { Store.set("auth", true); state.view = "home"; render(); }  else document.getElementById("pwderr").textContent = "密码不对";
+  if (v === LOGIN_PWD) { Store.set("auth", true); state.view = "home"; render(); syncOnOpen(); }  else document.getElementById("pwderr").textContent = "密码不对";
 }
 function logout() { Store.set("auth", false); render(); }
 
@@ -401,7 +405,7 @@ function prefetchQ(q) {
     if (src) { const i = new Image(); i.src = src; }
   });
 }
-function go(view, arg) { state.view = view; state.arg = arg; render(); }
+function go(view, arg) { state.view = view; state.arg = arg; render(); syncOnOpen(); }
 
 function header(title, back) {
   $("#topbar").innerHTML = `<div class="row">${back ? `<button class="back" onclick="go('${back}')">‹</button>` : ""}<h1>${esc(title)}</h1></div>`;
@@ -414,7 +418,7 @@ async function home() {
   const st = Store.get("stats", {});
   const today = st[new Date().toISOString().slice(0, 10)] || { n: 0, c: 0 };
   const rec = Store.get("rec", {});
-  const wrong = Store.get("wrong", {});
+  const wrong = wrongAll();
   const totalN = Object.values(rec).reduce((a, r) => a + r.n, 0);
   const totalC = Object.values(rec).reduce((a, r) => a + r.c, 0);
   // 连续天数
@@ -533,12 +537,12 @@ async function startIds(ids, label) {
   startQuiz("wrong", qs, label || "复习");
 }
 async function startWrong() {
-  const ids = Object.keys(Store.get("wrong", {}));
+  const ids = Object.keys(wrongAll());
   if (ids.length) await startIds(ids, "错题重做");
 }
 function startReview() { startIds(reviewDue(), "今日复习"); }
 function startCluster(cid) {
-  startIds(Object.keys(Store.get("wrong", {})).filter(id => id.split("#")[0] === cid), "弱项突击");
+  startIds(Object.keys(wrongAll()).filter(id => id.split("#")[0] === cid), "弱项突击");
 }
 async function startRandom(n) {
   try {
@@ -716,7 +720,7 @@ function imgHTML(v, alt) {
 
 // 错题本：聚类定位弱项 + 复习排期 + 画像
 function wrongClusters() {
-  const w = Store.get("wrong", {}), bank = Store.get("jd_qbank", {}), byChap = {};
+  const w = wrongAll(), bank = Store.get("jd_qbank", {}), byChap = {};
   for (const id of Object.keys(w)) { const [cid] = id.split("#"); (byChap[cid] = byChap[cid] || []).push(id); }
   return Object.keys(byChap).map(cid => {
     const jdBank = cid.indexOf("jd:") === 0 ? bank[cid] : null;
@@ -751,7 +755,7 @@ const WRONG_TRY = new Set();  // 已尝试拉取的章节，失败后不再无�
 function wrong() {
   header("错题本");
   if (!INDEX) loadIndex().then(() => { if (state.view === "wrong") render(); }).catch(() => {});
-  const w = Store.get("wrong", {});
+  const w = wrongAll();
   const ids = Object.keys(w);
   const clusters = wrongClusters();
   const todo = INDEX ? clusters.map(c => c.cid).filter(cid => cid.indexOf("jd:") !== 0 && !CHAP_CACHE[cid] && !WRONG_TRY.has(cid)) : [];
@@ -770,7 +774,7 @@ function wrong() {
     <div class="muted" style="margin-top:8px">到期的题先复习，答对后自动排到下一次</div></div>`;
   html += wrongProfile(clusters);
   html += `<div class="card"><button class="btn ghost block" onclick="startWrong()">重做全部错题（${ids.length}）</button>
-    <button class="btn ghost block" style="margin-top:10px;color:var(--bad);border-color:var(--bad)" onclick="if(confirm('清空全部错题？复习排期也一起清掉')){Store.set('wrong',{});Store.set('review',{});render()}">清空错题本</button></div>`;
+    <button class="btn ghost block" style="margin-top:10px;color:var(--bad);border-color:var(--bad)" onclick="clearWrong()">清空错题本</button></div>`;
   const bank = Store.get("jd_qbank", {});
   for (const cl of clusters) {
     const jdBank = cl.cid.indexOf("jd:") === 0 ? bank[cl.cid] : null;
@@ -867,7 +871,19 @@ function me() {
 }
 function clearStudy() {
   if (!confirm("清除做题记录和复习进度？\nAI 设置、Gitee 令牌、JD 历史、简历原文都会保留。")) return;
+  const now = Date.now();
   ["wrong", "last", "review", "stats", "mocks"].forEach(k => Store.remove(k));
+  // 记一个清空时刻，同步时远端比它旧的记录就不会再被拉回来
+  ["wrong", "review", "stats", "mocks"].forEach(k => Store.set(k + "_wipe", now));
+  syncSoon();
+  render();
+}
+function clearWrong() {
+  if (!confirm("清空全部错题？复习排期也一起清掉")) return;
+  const now = Date.now();
+  Store.set("wrong", {}); Store.set("review", {});
+  Store.set("wrong_wipe", now); Store.set("review_wipe", now);
+  syncSoon();
   render();
 }
 function exportData() {
@@ -1009,7 +1025,7 @@ function submitMock() {
     bump(q.id, !!ok); // 计入统计与错题本
   }
   const mocks = Store.get("mocks", []);
-  mocks.unshift({ date: new Date().toISOString().slice(0, 10), label: Q.label, total: Q.qs.length, correct: c, timeUsed: Math.round((Date.now() - Q.start) / 1000) });
+  mocks.unshift({ date: new Date().toISOString().slice(0, 10), label: Q.label, total: Q.qs.length, correct: c, timeUsed: Math.round((Date.now() - Q.start) / 1000), ts: Date.now() });
   Store.set("mocks", mocks.slice(0, 20));
   go("report");
 }
@@ -1089,14 +1105,16 @@ async function migrateIds() {
   const rec = Store.get("rec", {}); const rec2 = {};
   for (const k of Object.keys(rec)) {
     const nk = remap(k);
-    if (rec2[nk]) { rec2[nk].n += rec[k].n; rec2[nk].c += rec[k].c; }
+    if (rec2[nk]) { rec2[nk].n += rec[k].n; rec2[nk].c += rec[k].c; rec2[nk].ts = Math.max(rec2[nk].ts || 0, rec[k].ts || 0); }
     else rec2[nk] = rec[k];
   }
   Store.set("rec", rec2);
-  const wrong = Store.get("wrong", {}); const w2 = {};
+  const wrong = Store.get("wrong", {}), w2 = {};
   for (const k of Object.keys(wrong)) {
-    const nk = remap(k);
-    w2[nk] = w2[nk] ? { count: Math.max(w2[nk].count, wrong[k].count) } : wrong[k];
+    const nk = remap(k), b = wrong[k], a = w2[nk];
+    if (!a) { w2[nk] = b; continue; }
+    const ta = Number(a.ts || 0), tb = Number(b.ts || 0);
+    w2[nk] = ta > tb ? a : tb > ta ? b : { ...a, ...b, count: Math.max(a.count || 0, b.count || 0), ts: ta };
   }
   Store.set("wrong", w2);
   const fav = Store.get("fav", []);
@@ -1713,7 +1731,7 @@ async function exams() {
   $("#main").innerHTML = html;
 }
 // 启动：idmap 迁移（文件名英文化后旧做题进度自动换新 ID），再渲染
-(async () => { try { await migrateIds(); } catch (e) {} render(); })();
+(async () => { try { await migrateIds(); } catch (e) {} render(); syncOnOpen(); })();
 
 // ================= JD 解析模块 =================
 const JD_SYS = "你是资深技术招聘官兼职业规划顾问。严格遵守用户要求的 JSON 结构，只输出 JSON 本体，不要 markdown 代码块，不要任何解释文字。";
@@ -1952,8 +1970,8 @@ function settings() {
       <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
     </div>
     <div class="card">
-      <h2>历史同步</h2>
-      <div class="muted" style="margin-bottom:12px">把 JD 解析历史存到你自己的 Gitee 私有代码片段，多台设备用同一个口令就能看到同一份历史。令牌和口令都只存在本机。</div>
+      <h2>数据同步</h2>
+      <div class="muted" style="margin-bottom:12px">把 JD 解析历史、简历原文、错题与复习进度、做题统计、模拟成绩存到你自己的 Gitee 私有代码片段（加密后上传），多台设备用同一个口令就是同一份数据。令牌和口令都只存在本机。</div>
       <input type="password" id="s_sync_token" autocomplete="off" placeholder="${syncCfg().token ? "已保存（不显示），要更换直接输入新的" : "Gitee 私人令牌（需勾 gists 权限）"}" value="">
       <input type="password" id="s_sync_pass" autocomplete="off" placeholder="${syncCfg().pass ? "已保存（不显示），要更换直接输入新的" : "同步口令，至少 6 位，每台设备填同一个"}" value="" style="margin-top:8px">
       <div style="display:flex;gap:10px;margin-top:12px">
@@ -2079,11 +2097,12 @@ function resumePage() {
       <input type="file" id="resume_file" accept=".json,application/json" style="display:none" onchange="importResume(this)">
       <div class="muted" style="margin-top:12px">支持粘贴纯文本，或导入 magicv 等 JSON 简历（自动提取文字）</div>
     </div>
-    <div class="card"><button class="btn ghost block" style="color:var(--bad);border-color:var(--bad)" onclick="if(confirm('清空简历？')){Store.set('resume_text','');render()}">清空简历</button></div>`;
+    <div class="card"><button class="btn ghost block" style="color:var(--bad);border-color:var(--bad)" onclick="if(confirm('清空简历？')){resumeSave('');render()}">清空简历</button></div>`;
 }
+function resumeSave(t) { Store.set("resume_text", t); Store.set("resume_ts", Date.now()); syncSoon(); }
 function saveResume() {
   const t = (document.getElementById("resume_txt").value || "").trim();
-  Store.set("resume_text", t);
+  resumeSave(t);
   alert(t ? "已保存（" + t.length + " 字）" : "已清空");
 }
 function importResume(input) {
@@ -2095,7 +2114,7 @@ function importResume(input) {
     if (!text.trim()) { alert("没从文件里提取到文字"); return; }
     const ta = document.getElementById("resume_txt");
     if (ta) ta.value = text;
-    Store.set("resume_text", text);
+    resumeSave(text);
     alert("导入成功，提取 " + text.length + " 字");
   };
   fr.readAsText(f);
@@ -2416,6 +2435,7 @@ function jdHistDel(id) {
 // 令牌和口令只在本机；远端只存密文
 const SYNC_API = "https://gitee.com/api/v5/gists";
 const SYNC_FILE = "jd-hist.json";
+const SYNC_DATA = "study.json";
 const SYNC_SALT = "hamster-jd-sync-v1";
 const SYNC_INTERVAL = 120000, SYNC_DELAY = 8000;
 let SYNC_ST = { msg: "", busy: false, err: "" };
@@ -2424,7 +2444,7 @@ function syncReady() { const c = syncCfg(); return !!(c.token && c.pass && windo
 function syncClock(ts) { return new Date(ts).toLocaleString(); }
 function syncNote() {
   const c = syncCfg();
-  if (!syncReady()) return "未开启。填 Gitee 令牌和同步口令（口令在每台设备上填同一个），历史就会自动在多台设备间对齐。";
+  if (!syncReady()) return "未开启。填 Gitee 令牌和同步口令（口令在每台设备上填同一个），JD 历史、简历、错题和做题统计就会自动在多台设备间对齐。";
   return "已开启" + (c.gist ? "，代码片段 " + c.gist : "，首次同步时自动创建代码片段") + "；上次同步 " + (c.ts ? syncClock(c.ts) : "还没同步过") + "。";
 }
 async function syncKey(pass) {
@@ -2475,6 +2495,76 @@ async function syncApi(url, init) {
   }
   return data;
 }
+// ---- 做题 / 简历数据（第二份密文） ----
+const SYNC_DATA_KEYS = ["wrong", "review", "rec", "stats", "mocks"];
+function syncDataLocal() {
+  const d = { resume_text: Store.get("resume_text", ""), resume_ts: Number(Store.get("resume_ts", 0)) || 0 };
+  SYNC_DATA_KEYS.forEach(k => { d[k] = Store.get(k, k === "mocks" ? [] : {}); d[k + "_wipe"] = Number(Store.get(k + "_wipe", 0)) || 0; });
+  return d;
+}
+// 逐 id 合并：时间戳大的整条覆盖；时间戳相同则逐字段取大（del / lvl / n / c 都只增不减）
+function syncByIdMax(a, b) {
+  const out = {}, keys = [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].sort();
+  keys.forEach(k => {
+    const x = (a || {})[k], y = (b || {})[k];
+    if (!x || !y) { out[k] = x || y; return; }
+    const tx = Number(x.last || x.ts || 0), ty = Number(y.last || y.ts || 0);
+    if (tx !== ty) { out[k] = tx > ty ? x : y; return; }
+    const r = {};
+    Object.keys({ ...x, ...y }).sort().forEach(f => {
+      const xv = x[f], yv = y[f];
+      if (typeof xv === "number" && typeof yv === "number") r[f] = Math.max(xv, yv);
+      else if (xv === undefined) r[f] = yv;
+      else if (yv === undefined) r[f] = xv;
+      else r[f] = String(xv) >= String(yv) ? xv : yv;
+    });
+    if (!r.del) delete r.del;
+    out[k] = r;
+  });
+  return out;
+}
+// 清空时间戳之后写的才算数，之前的整组丢掉；没有清空记录（cut=0）时原样保留
+function syncDropBefore(map, cut) {
+  if (!cut) return map || {};
+  const out = {};
+  Object.keys(map || {}).forEach(k => { const v = map[k] || {}; if (Number(v.ts || v.last || 0) > cut) out[k] = v; });
+  return out;
+}
+function syncMocksMerge(a, b, cut) {
+  const m = new Map(), key = x => [x.date, x.label, x.total, x.correct, x.timeUsed].join("|");
+  [...(a || []), ...(b || [])].forEach(x => { if (!x) return; const k = key(x); if (!m.has(k)) m.set(k, x); });
+  let list = [...m.values()].map(x => ({ ...x, ts: Number(x.ts) || Date.parse(x.date) || 0 }));
+  if (cut) list = list.filter(x => x.ts > cut);
+  return list.sort((x, y) => y.ts - x.ts).slice(0, 20);
+}
+function syncDataMerge(L, R) {
+  L = L || {}; R = R || {};
+  const out = {};
+  ["wrong", "review", "rec", "stats", "mocks"].forEach(k => out[k + "_wipe"] = 0);
+  const cut = {};
+  SYNC_DATA_KEYS.forEach(k => { cut[k] = Math.max(Number(L[k + "_wipe"] || 0), Number(R[k + "_wipe"] || 0)); out[k + "_wipe"] = cut[k]; });
+  const newer = Number(L.resume_ts || 0) >= Number(R.resume_ts || 0);
+  out.resume_text = newer ? (L.resume_text || "") : (R.resume_text || "");
+  out.resume_ts = newer ? Number(L.resume_ts || 0) : Number(R.resume_ts || 0);
+  ["wrong", "review", "rec", "stats"].forEach(k => { out[k] = syncDropBefore(syncByIdMax(L[k], R[k]), cut[k]); });
+  // 删除墓碑留 90 天足够让每台设备都收到，再久就清掉免得越滚越大
+  const lim = Date.now() - 90 * 86400000;
+  Object.keys(out.wrong).forEach(k => { if (out.wrong[k].del && Number(out.wrong[k].ts || 0) < lim) delete out.wrong[k]; });
+  out.mocks = syncMocksMerge(L.mocks, R.mocks, cut.mocks);
+  return out;
+}
+// 把合并结果写回本机，返回有没有变
+function syncDataApply(remote) {
+  if (!remote || typeof remote !== "object") return false;
+  const L = syncDataLocal(), M = syncDataMerge(L, remote);
+  let changed = false;
+  if (M.resume_text !== L.resume_text) { Store.set("resume_text", M.resume_text); changed = true; }
+  if (M.resume_ts !== L.resume_ts) { Store.set("resume_ts", M.resume_ts); changed = true; }
+  SYNC_DATA_KEYS.forEach(k => {
+    if (JSON.stringify(M[k]) !== JSON.stringify(L[k]) || M[k + "_wipe"] !== L[k + "_wipe"]) { Store.set(k, M[k]); Store.set(k + "_wipe", M[k + "_wipe"]); changed = true; }
+  });
+  return changed;
+}
 async function syncFetch(c) {
   const d = c.gist ? await syncApi(SYNC_API + "/" + encodeURIComponent(c.gist), { method: "GET" }) : await syncApi(SYNC_API + "?per_page=100", { method: "GET" });
   if (!c.gist) {
@@ -2482,11 +2572,13 @@ async function syncFetch(c) {
     if (!hit) return null;
     Store.set("sync_gist", hit.id); c.gist = hit.id;
   }
-  const f = d && d.files && d.files[SYNC_FILE];
-  return f ? f.content : null;
+  const files = (d && d.files) || {}, pick = k => (files[k] ? files[k].content : null);
+  return { hist: pick(SYNC_FILE), data: pick(SYNC_DATA) };
 }
-async function syncPut(c, remote, local) {
-  const body = JSON.stringify({ description: "hamster-jd-history", public: false, files: { [SYNC_FILE]: { content: await syncEnc(c.pass, { v: 1, env: remote, ts: Date.now(), items: syncMerge(local, remote) }) } } });
+async function syncPut(c, rHist, lHist, rData, lData) {
+  const hist = await syncEnc(c.pass, { v: 1, ts: Date.now(), items: syncMerge(lHist, rHist) });
+  const data = await syncEnc(c.pass, { v: 1, ts: Date.now(), data: syncDataMerge(lData, rData) });
+  const body = JSON.stringify({ description: "hamster-jd-history", public: false, files: { [SYNC_FILE]: { content: hist }, [SYNC_DATA]: { content: data } } });
   if (!c.gist) {
     const d = await syncApi(SYNC_API, { method: "POST", body });
     Store.set("sync_gist", d.id);
@@ -2501,30 +2593,47 @@ async function syncPull(silent) {
   try { await syncPull0(silent); } finally { SYNC_BUSY = false; }
 }
 async function syncPull0(silent) {
-  const c = syncCfg(), local = jdHistRaw();
+  const c = syncCfg(), lHist = jdHistRaw(), lData = syncDataLocal();
   let changed = false, plainRemote = false;
   try {
-    const raw = await syncFetch(c);
-    if (!raw) { await syncPut(c, [], local); }
+    const got = await syncFetch(c);
+    if (!got) { await syncPut(c, [], lHist, {}, lData); }
     else {
-      const plain = raw.charAt(0) === "{";
-      const r = plain ? (raw.charAt(1) === '"' ? JSON.parse(raw) : null) : await syncDec(c.pass, raw);
-      if (!r || !Array.isArray(r.items)) throw new Error("远端内容和本机口令对不上（同步口令不一致？）");
-      plainRemote = plain;
-      const merged = syncMerge(local, r.items);
-      changed = JSON.stringify(merged.map(x => [x.id, x.ts])) !== JSON.stringify(local.map(x => [x.id, x.ts]));
+      let rHist = [];
+      if (got.hist) {
+        const plain = got.hist.charAt(0) === "{";
+        const r = plain ? (got.hist.charAt(1) === '"' ? JSON.parse(got.hist) : null) : await syncDec(c.pass, got.hist);
+        if (!r || !Array.isArray(r.items)) throw new Error("远端内容和本机口令对不上（同步口令不一致？）");
+        plainRemote = plain; rHist = r.items;
+      }
+      const merged = syncMerge(lHist, rHist);
+      changed = JSON.stringify(merged.map(x => [x.id, x.ts])) !== JSON.stringify(lHist.map(x => [x.id, x.ts]));
       Store.set("jd_hist", merged);
-      if (plain || !c.gist || merged.length !== r.items.length || merged.some((x, i) => !r.items[i] || x.id !== r.items[i].id)) await syncPut(c, r.items, merged);
+
+      let rData = null;
+      if (got.data) {
+        const r2 = await syncDec(c.pass, got.data);
+        rData = r2 && r2.data;
+      }
+      if (syncDataApply(rData)) changed = true;
+
+      const rDataNorm = syncDataMerge({}, rData || {});
+      const dataDirty = !got.data || JSON.stringify(syncDataLocal()) !== JSON.stringify(rDataNorm);
+      const histDirty = plainRemote || !c.gist || merged.length !== rHist.length || merged.some((x, i) => !rHist[i] || x.id !== rHist[i].id);
+      if (histDirty || dataDirty) await syncPut(c, rHist, merged, rData || {}, syncDataLocal());
     }
     Store.set("sync_ts", Date.now());
     SYNC_ST.err = "";
-    if (!silent) SYNC_ST.msg = "同步完成，本机 " + jdHistGet().length + " 条" + (plainRemote ? "；远端原是明文格式，已改写成密文" : "");
+    if (!silent) {
+      const d = syncDataLocal();
+      SYNC_ST.msg = "同步完成，本机 JD 历史 " + jdHistGet().length + " 条、错题 " + Object.keys(syncDropBefore(d.wrong, d.wrong_wipe)).filter(k => !d.wrong[k].del).length + " 道" + (plainRemote ? "；远端原是明文格式，已改写成密文" : "");
+    }
   } catch (e) {
     SYNC_ST.err = e.message;
     if (!silent) SYNC_ST.msg = "同步失败：" + e.message;
   }
   syncPaint();
-  if (changed && state.view === "jd") render();
+  if (changed && !["quiz", "mock", "jdInput", "jdResult", "resumePage", "settings"].includes(state.view)) render();
 }
 let syncTimer = 0, syncBusy = false;
 async function syncPush() {
