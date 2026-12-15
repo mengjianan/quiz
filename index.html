@@ -2988,9 +2988,10 @@ function jdPaint() {
   jdElSync();
 }
 
-// B / D 路输出最长（B 是 10-12 题 × 答案，D 是拆解+技能+流程+10-12 题），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
+// B / D 路输出最长（B 是 10-12 题 × 答案，D 是拆解+技能+流程+10-12 题，比 B 还多几块），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
 function jdOpts(k) {
-  if (k === "B" || k === "D") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
+  if (k === "D") return { maxTokens: 12000, timeout: 240000, noRetryTimeout: true };
+  if (k === "B") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
   return { maxTokens: 6000, timeout: 120000 };
 }
 
