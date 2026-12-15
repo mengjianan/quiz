@@ -1794,7 +1794,7 @@ async function aiChat(messages, opt = {}) {
       err.__retryable = !opt.noRetryTimeout;
       throw err;
     }
-    const err = new Error("网络错误：" + (e.message || e)); err.__retryable = true; throw err;
+    const err = new Error("网络错误：" + (e.message || e)); err.__retryable = true; err.__net = true; throw err;
   }
   clearTimeout(timer);
   if (!r.ok) {
@@ -2046,7 +2046,22 @@ async function testAI() {
     const r = await aiChat([{ role: "user", content: "只回复两个字：可用" }], { timeout: 30000, maxTokens: 16, raw: true });
     m.textContent = "✓ 连通正常（模型回复：" + String((r && r.__text) || "").slice(0, 40) + "）";
     m.style.color = "var(--ok)";
-  } catch (e) { m.textContent = "✗ " + (e.message || e); m.style.color = "var(--bad)"; }
+  } catch (e) {
+    let txt = "✗ " + (e.message || e);
+    if (e.__net) txt += " —— " + await netHint(aiCfg().base);
+    m.textContent = txt; m.style.color = "var(--bad)";
+  }
+}
+// 浏览器拿不到跨域响应时只会抛「Failed to fetch」，用 no-cors 简单请求探一下：
+// 能探通说明服务器和网络没问题，是对方没给浏览器放行 CORS
+async function netHint(base) {
+  const url = base + "/chat/completions";
+  let reach;
+  try { await fetch(url, { mode: "no-cors", method: "POST", body: "{}" }); reach = true; }
+  catch (e) { reach = false; }
+  return reach
+    ? "能连上 " + base + "，但对方没给浏览器放行跨域（CORS），这类站通常只让服务器调；换支持浏览器直连的中转，或让它加 Access-Control-Allow-Origin"
+    : "连 " + base + " 都没通，先确认域名没写错、本机能访问该站（用 curl 同一地址试试），再排除代理/拦截";
 }
 function storeKB() {
   let n = 0;
