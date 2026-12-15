@@ -2925,6 +2925,8 @@ function jdResumeHtml() {
   }
   let h = jdSecCard("D", "简历解析");
   const D = JD_ST.D;
+  // 有内容时也留一个单路重取入口（改了 prompt/想换一版答案时用），缺内容/失败时 jdSecCard 自带按钮
+  if (D) h += `<div style="margin-bottom:10px"><button class="btn ghost" onclick="jdRetry('D')">重新获取这一路</button></div>`;
   if (!D) return h;
   if (D.summary) h += `<div class="card"><div style="font-weight:600">${esc(D.summary)}</div></div>`;
   if (Array.isArray(D.highlights) && D.highlights.length) h += `<h2>简历拆解</h2><div class="card">${D.highlights.map(x => `<div class="sk"><b>${esc(x.item || "")}</b><div class="d">${esc(x.read || "")}${x.ask ? "\n可能追问：" + esc(x.ask) : ""}${x.answer ? "\n参考答案：" + esc(x.answer) : ""}</div></div>`).join("")}</div>`;
@@ -3093,7 +3095,7 @@ async function jdResult(arg) {
     return;
   }
   const input = arg || { jd: "", company: "", city: "", salary: "" };
-  JD_ST = { input, A: null, B: null, C: null, errors: {}, inflight: {}, loading: true, tab: "analysis", overrides: {}, manual: false, hitId: null };
+  JD_ST = { input, A: null, B: null, C: null, D: null, errors: {}, inflight: {}, loading: true, tab: "analysis", overrides: {}, manual: false, hitId: null };
   jdPaint();
   await jdRun(input, false);
 }
