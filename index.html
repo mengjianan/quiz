@@ -1935,7 +1935,6 @@ levels 4-5 级；income.buckets 的 min/max 是整数，单位 K/月。` }
 function settings() {
   header("AI 设置", "me");
   const c = aiCfg();
-  const res = Store.get("resume_text", "");
   $("#main").innerHTML = `
     <div class="card">
       <h2>接口地址 base_url</h2>
@@ -1963,11 +1962,6 @@ function settings() {
         <button class="btn" style="flex:1" onclick="saveBudget()">保存预算</button>
         <button class="btn ghost" style="flex:1" onclick="resetTok()">重置用量</button>
       </div>
-    </div>
-    <div class="card">
-      <h2>简历</h2>
-      <div class="muted" style="margin-bottom:12px">${res ? "已导入，约 " + res.length + " 字。匹配度会更准。" : "未导入（可选）。导入后匹配度与自我介绍更准。"}</div>
-      <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
     </div>
     <div class="card">
       <h2>数据同步</h2>
@@ -2141,9 +2135,14 @@ function jsonToResumeText(j) {
 // ---- JD 首页（入口 + 历史） ----
 function jdHome() {
   header("JD解析");
-  const hist = jdHistGet();
+  const hist = jdHistGet(), res = Store.get("resume_text", "");
   syncOnOpen();
   $("#main").innerHTML = `
+    <div class="card">
+      <h2>简历</h2>
+      <div class="muted" style="margin-bottom:12px">${res ? "已导入，约 " + res.length + " 字。匹配度会更准。" : "未导入（可选）。导入后匹配度与自我介绍更准。"}</div>
+      <button class="btn ghost block" onclick="go('resumePage')">管理简历</button>
+    </div>
     <div class="card">
       <div style="font-size:15px;font-weight:600;margin-bottom:6px">粘贴岗位 JD，自动解析</div>
       <div class="muted" style="margin-bottom:14px">拆解岗位要求（基础/深度知识点、工作流程）· 匹配度分析 · 面试题 · 发展路径与收入曲线 · 自我介绍</div>
@@ -2543,9 +2542,11 @@ function syncDataMerge(L, R) {
   ["wrong", "review", "rec", "stats", "mocks"].forEach(k => out[k + "_wipe"] = 0);
   const cut = {};
   SYNC_DATA_KEYS.forEach(k => { cut[k] = Math.max(Number(L[k + "_wipe"] || 0), Number(R[k + "_wipe"] || 0)); out[k + "_wipe"] = cut[k]; });
-  const newer = Number(L.resume_ts || 0) >= Number(R.resume_ts || 0);
-  out.resume_text = newer ? (L.resume_text || "") : (R.resume_text || "");
-  out.resume_ts = newer ? Number(L.resume_ts || 0) : Number(R.resume_ts || 0);
+  const lt = Number(L.resume_ts || 0), rt = Number(R.resume_ts || 0);
+  // 时间戳打平（老版本没记过 resume_ts，两边都是 0）时，别让空简历盖掉有内容的
+  const pickL = lt !== rt ? lt > rt : !!(L.resume_text || "").trim() || !(R.resume_text || "").trim();
+  out.resume_text = pickL ? (L.resume_text || "") : (R.resume_text || "");
+  out.resume_ts = pickL ? lt : rt;
   ["wrong", "review", "rec", "stats"].forEach(k => { out[k] = syncDropBefore(syncByIdMax(L[k], R[k]), cut[k]); });
   // 删除墓碑留 90 天足够让每台设备都收到，再久就清掉免得越滚越大
   const lim = Date.now() - 90 * 86400000;
