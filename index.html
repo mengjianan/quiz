@@ -1943,9 +1943,9 @@ ${ctx.resume}
 
 {
   "summary": "一句话画像：学历、年限、方向、最亮的一条",
-  "highlights": [{"item":"简历里的某段经历或项目","read":"面试官读到会怎么理解（亮点或疑点）","ask":"围绕这条最可能追问什么"}],
+  "highlights": [{"item":"简历里的某段经历或项目","read":"面试官读到会怎么理解（亮点或疑点）","ask":"围绕这条最可能追问什么","answer":"这道追问的参考答案，80-150字讲清怎么答"}],
   "base_skills": [{"name":"简历提到、面试官默认你该懂的名词","what":"一句话名词解释","why":"为什么会被问到"}],
-  "deep_skills": [{"name":"简历里真正做过、经得起深挖的技能","how":"面试时怎么讲清做法，含工具/命令/量级","pitfall":"讲太浅或说不清会被怎么追问"}],
+  "deep_skills": [{"name":"简历里真正做过、经得起深挖的技能","how":"面试时怎么讲清做法，含工具/命令/量级","pitfall":"讲太浅或说不清会被怎么追问","answer":"针对这个追问的参考答案，讲清做法和量级"}],
   "workflow": [{"step":"简历里真实做过的一件事的步骤","detail":"这一步做什么、产出什么、用什么工具"}],
   "questions": [{"q":"针对这份简历最可能被问的问题","type":"专业|项目|基础|行为","points":["考察点1","考察点2"],"answer":"参考答案80-150字，分点讲清"}]
 }
@@ -2927,9 +2927,9 @@ function jdResumeHtml() {
   const D = JD_ST.D;
   if (!D) return h;
   if (D.summary) h += `<div class="card"><div style="font-weight:600">${esc(D.summary)}</div></div>`;
-  if (Array.isArray(D.highlights) && D.highlights.length) h += `<h2>简历拆解</h2><div class="card">${D.highlights.map(x => `<div class="sk"><b>${esc(x.item || "")}</b><div class="d">${esc(x.read || "")}${x.ask ? "\n可能追问：" + esc(x.ask) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(D.highlights) && D.highlights.length) h += `<h2>简历拆解</h2><div class="card">${D.highlights.map(x => `<div class="sk"><b>${esc(x.item || "")}</b><div class="d">${esc(x.read || "")}${x.ask ? "\n可能追问：" + esc(x.ask) : ""}${x.answer ? "\n参考答案：" + esc(x.answer) : ""}</div></div>`).join("")}</div>`;
   if (Array.isArray(D.base_skills) && D.base_skills.length) h += `<h2>基础掌握（简历里提到的名词）</h2><div class="card">${D.base_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.what || "")}${s.why ? "\n为什么会被问：" + esc(s.why) : ""}</div></div>`).join("")}</div>`;
-  if (Array.isArray(D.deep_skills) && D.deep_skills.length) h += `<h2>深度掌握（要经得起深挖）</h2><div class="card">${D.deep_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.how || "")}${s.pitfall ? "\n会被怎么追问：" + esc(s.pitfall) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(D.deep_skills) && D.deep_skills.length) h += `<h2>深度掌握（要经得起深挖）</h2><div class="card">${D.deep_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.how || "")}${s.pitfall ? "\n会被怎么追问：" + esc(s.pitfall) : ""}${s.answer ? "\n参考答案：" + esc(s.answer) : ""}</div></div>`).join("")}</div>`;
   if (Array.isArray(D.workflow) && D.workflow.length) h += `<h2>工作流程（按简历里做过的事还原）</h2><div class="card">${D.workflow.map((s, i) => `<div class="flow-step"><span class="n">${i + 1}</span><div class="c"><b>${esc(s.step || "")}</b><div class="d">${esc(s.detail || "")}</div></div></div>`).join("")}</div>`;
   const qs = Array.isArray(D.questions) ? D.questions : [];
   if (qs.length) h += `<h2>可能被问到的问题</h2>` + qs.map(q => `<div class="qcard"><div class="q">${esc(q.q || "")}${q.type ? `<span class="t">${esc(q.type)}</span>` : ""}</div>${Array.isArray(q.points) && q.points.length ? `<div class="a">考察点：${q.points.map(p => esc(p)).join(" · ")}</div>` : ""}${q.answer ? `<div class="a">${esc(q.answer)}</div>` : ""}</div>`).join("");
