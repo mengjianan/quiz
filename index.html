@@ -1931,6 +1931,28 @@ levels 4-5 级；income.buckets 的 min/max 是整数，单位 K/月。` }
   ];
 }
 
+// ---- 提示词 D：简历解析 ----
+function promptD(ctx) {
+  return [
+    { role: "system", content: JD_SYS },
+    { role: "user", content:
+`以面试官视角拆解候选人简历，输出严格 JSON。
+${ctx.jd ? "\n目标岗位描述：\n" + ctx.jd : ""}
+候选人简历：
+${ctx.resume}
+
+{
+  "summary": "一句话画像：学历、年限、方向、最亮的一条",
+  "highlights": [{"item":"简历里的某段经历或项目","read":"面试官读到会怎么理解（亮点或疑点）","ask":"围绕这条最可能追问什么"}],
+  "base_skills": [{"name":"简历提到、面试官默认你该懂的名词","what":"一句话名词解释","why":"为什么会被问到"}],
+  "deep_skills": [{"name":"简历里真正做过、经得起深挖的技能","how":"面试时怎么讲清做法，含工具/命令/量级","pitfall":"讲太浅或说不清会被怎么追问"}],
+  "workflow": [{"step":"简历里真实做过的一件事的步骤","detail":"这一步做什么、产出什么、用什么工具"}],
+  "questions": [{"q":"针对这份简历最可能被问的问题","type":"专业|项目|基础|行为","points":["考察点1","考察点2"],"answer":"参考答案80-150字，分点讲清"}]
+}
+要求：highlights 4-8 条；base_skills 5-8 条；deep_skills 4-6 条；workflow 5-7 步；questions 10-12 题，其中专业问题（技术/业务细节深挖）至少 5 题。看不懂的地方照实说看不出来，别编。` }
+  ];
+}
+
 // ---- 设置页 ----
 function settings() {
   header("AI 设置", "me");
@@ -2734,8 +2756,8 @@ function syncImport() {
 }
 
 // ---- 结果页状态与渲染 ----
-let JD_ST = { input: null, A: null, B: null, C: null, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: null };
-const JD_TABS = [["analysis", "拆解与匹配"], ["interview", "面试题"], ["path", "路径与收入"], ["intro", "自我介绍"]];
+let JD_ST = { input: null, A: null, B: null, C: null, D: null, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: null };
+const JD_TABS = [["analysis", "拆解与匹配"], ["interview", "面试题"], ["path", "路径与收入"], ["intro", "自我介绍"], ["resume", "简历解析"]];
 
 function jdItemHit(i) {
   if (i in JD_ST.overrides) return JD_ST.overrides[i];
@@ -2897,6 +2919,23 @@ function jdIntroHtml() {
   return h + `<div class="card"><div id="jdIntroText" style="white-space:pre-wrap;line-height:1.9">${esc(txt)}</div><button class="btn ghost block" style="margin-top:12px" onclick="jdCopyEl('jdIntroText')">复制自我介绍</button></div>`;
 }
 
+function jdResumeHtml() {
+  if (!Store.get("resume_text", "")) {
+    return `<div class="card"><div class="muted" style="margin-bottom:12px">简历解析基于你粘贴的简历，现在还没有导入。</div><button class="btn block" onclick="go('resumePage')">去导入简历</button></div>`;
+  }
+  let h = jdSecCard("D", "简历解析");
+  const D = JD_ST.D;
+  if (!D) return h;
+  if (D.summary) h += `<div class="card"><div style="font-weight:600">${esc(D.summary)}</div></div>`;
+  if (Array.isArray(D.highlights) && D.highlights.length) h += `<h2>简历拆解</h2><div class="card">${D.highlights.map(x => `<div class="sk"><b>${esc(x.item || "")}</b><div class="d">${esc(x.read || "")}${x.ask ? "\n可能追问：" + esc(x.ask) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(D.base_skills) && D.base_skills.length) h += `<h2>基础掌握（简历里提到的名词）</h2><div class="card">${D.base_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.what || "")}${s.why ? "\n为什么会被问：" + esc(s.why) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(D.deep_skills) && D.deep_skills.length) h += `<h2>深度掌握（要经得起深挖）</h2><div class="card">${D.deep_skills.map(s => `<div class="sk"><b>${esc(s.name || "")}</b><div class="d">${esc(s.how || "")}${s.pitfall ? "\n会被怎么追问：" + esc(s.pitfall) : ""}</div></div>`).join("")}</div>`;
+  if (Array.isArray(D.workflow) && D.workflow.length) h += `<h2>工作流程（按简历里做过的事还原）</h2><div class="card">${D.workflow.map((s, i) => `<div class="flow-step"><span class="n">${i + 1}</span><div class="c"><b>${esc(s.step || "")}</b><div class="d">${esc(s.detail || "")}</div></div></div>`).join("")}</div>`;
+  const qs = Array.isArray(D.questions) ? D.questions : [];
+  if (qs.length) h += `<h2>可能被问到的问题</h2>` + qs.map(q => `<div class="qcard"><div class="q">${esc(q.q || "")}${q.type ? `<span class="t">${esc(q.type)}</span>` : ""}</div>${Array.isArray(q.points) && q.points.length ? `<div class="a">考察点：${q.points.map(p => esc(p)).join(" · ")}</div>` : ""}${q.answer ? `<div class="a">${esc(q.answer)}</div>` : ""}</div>`).join("");
+  return h;
+}
+
 function jdCopyEl(id) {
   const el = document.getElementById(id);
   const text = el ? el.textContent : "";
@@ -2936,7 +2975,8 @@ function jdPaint() {
   if (st.tab === "analysis") body = jdAnalysisHtml();
   else if (st.tab === "interview") body = jdInterviewHtml();
   else if (st.tab === "path") body = jdPathHtml();
-  else body = jdIntroHtml();
+  else if (st.tab === "intro") body = jdIntroHtml();
+  else body = jdResumeHtml();
   $("#main").innerHTML = `
     ${jdScoreHtml()}
     <div class="tabs">${JD_TABS.map(([k, t]) => `<button class="${st.tab === k ? "on" : ""}" onclick="jdSetTab('${k}')">${t}</button>`).join("")}</div>
@@ -2948,9 +2988,9 @@ function jdPaint() {
   jdElSync();
 }
 
-// B 路输出最长（10-12 题 × 答案），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
+// B / D 路输出最长（B 是 10-12 题 × 答案，D 是拆解+技能+流程+10-12 题），给足 max_tokens 和超时；超时后不自动重试，避免又等一轮
 function jdOpts(k) {
-  if (k === "B") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
+  if (k === "B" || k === "D") return { maxTokens: 8000, timeout: 150000, noRetryTimeout: true };
   return { maxTokens: 6000, timeout: 120000 };
 }
 
@@ -2960,7 +3000,7 @@ async function jdFetchOne(k, ctx) {
   delete JD_ST.errors[k];
   if (state.view === "jdResult") jdPaint();
   try {
-    const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : promptC(ctx);
+    const msgs = k === "A" ? promptA(ctx) : k === "B" ? promptB(ctx) : k === "C" ? promptC(ctx) : promptD(ctx);
     const r = await aiChatRetry(msgs, jdOpts(k));
     if (r && r.__raw) throw new Error("模型返回的不是 JSON：" + r.__raw.slice(0, 120));
     JD_ST[k] = r;
@@ -2972,8 +3012,8 @@ async function jdFetchOne(k, ctx) {
 }
 
 function jdSaveHist(id, input) {
-  if (!(JD_ST.A || JD_ST.B || JD_ST.C)) return;
-  jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || (input.jd || "").split("\n")[0].slice(0, 40) || "未命名岗位", jd: input.jd, company: input.company, city: input.city, salary: input.salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C });
+  if (!(JD_ST.A || JD_ST.B || JD_ST.C || JD_ST.D)) return;
+  jdHistSave({ id, ts: Date.now(), title: (JD_ST.A && JD_ST.A.role) || (input.jd || "").split("\n")[0].slice(0, 40) || "未命名岗位", jd: input.jd, company: input.company, city: input.city, salary: input.salary, A: JD_ST.A, B: JD_ST.B, C: JD_ST.C, D: JD_ST.D });
 }
 
 async function jdRun(input, force, fixId) {
@@ -2983,10 +3023,10 @@ async function jdRun(input, force, fixId) {
   JD_ST.hitId = id;
   const cached = force ? null : jdHistGet().find(x => x.id === id);
   if (cached) {
-    JD_ST.A = cached.A || null; JD_ST.B = cached.B || null; JD_ST.C = cached.C || null;
+    JD_ST.A = cached.A || null; JD_ST.B = cached.B || null; JD_ST.C = cached.C || null; JD_ST.D = cached.D || null;
     if (JD_ST.A && JD_ST.B && JD_ST.C) { JD_ST.loading = false; jdPaint(); return; }
   }
-  const need = ["A", "B", "C"].filter(k => !JD_ST[k] && !JD_ST.errors[k]);
+  const need = ["A", "B", "C"].concat(resume ? ["D"] : []).filter(k => !JD_ST[k] && !JD_ST.errors[k]);
   if (!need.length) { JD_ST.loading = false; jdPaint(); return; }
   if (!aiReady()) {
     JD_ST.loading = false;
@@ -3021,7 +3061,7 @@ async function jdRetry(k) {
   try {
     await jdFetchOne(k, { jd: inp.jd, company: inp.company, city: inp.city, salary: inp.salary, resume: Store.get("resume_text", "") });
   } finally {
-    JD_ST.loading = ["A", "B", "C"].some(x => JD_ST.inflight[x]);
+    JD_ST.loading = ["A", "B", "C", "D"].some(x => JD_ST.inflight[x]);
     jdSaveHist(id, inp);
     if (state.view === "jdResult") jdPaint();
   }
@@ -3029,7 +3069,7 @@ async function jdRetry(k) {
 
 function jdRerun() {
   const input = JD_ST.input;
-  JD_ST.A = JD_ST.B = JD_ST.C = null;
+  JD_ST.A = JD_ST.B = JD_ST.C = JD_ST.D = null;
   JD_ST.errors = {}; JD_ST.inflight = {}; JD_ST.overrides = {}; JD_ST.manual = false;
   jdPaint();
   jdRun(input, true);
@@ -3045,7 +3085,7 @@ async function jdResult(arg) {
   if (arg && arg.id) {
     const rec = jdHistGet().find(x => x.id === arg.id);
     if (!rec) { $("#main").innerHTML = `<div class="card muted">记录不存在或已删除。</div>`; return; }
-    JD_ST = { input: { jd: rec.jd, company: rec.company, city: rec.city, salary: rec.salary }, A: rec.A, B: rec.B, C: rec.C, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: rec.id };
+    JD_ST = { input: { jd: rec.jd, company: rec.company, city: rec.city, salary: rec.salary }, A: rec.A, B: rec.B, C: rec.C, D: rec.D || null, errors: {}, inflight: {}, loading: false, tab: "analysis", overrides: {}, manual: false, hitId: rec.id };
     jdPaint();
     // 旧记录可能缺路（上次被中断），缺哪路就补哪路，否则那一路永远没有内容
     if (!(rec.A && rec.B && rec.C)) await jdRun(JD_ST.input, false, rec.id);
