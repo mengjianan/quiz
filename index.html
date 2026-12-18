@@ -1541,9 +1541,10 @@ async function apifree() {
     }
   }
   let html = `<div class="card" style="margin-bottom:0">
-    <div style="display:flex;align-items:center;gap:8px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <b>免费 / 送额度 API 聚合</b>
       <span class="pill">● 持续收集</span>
+      <span class="muted" style="font-size:12px">更新于 ${esc(FREEAPIS.updated || "")}</span>
     </div>
     <div class="muted" style="margin-top:6px;line-height:1.65">
       汇总官方大厂新人礼包、开源公益反代及社区自建中转站（OneAPI / NewAPI 生态）。
