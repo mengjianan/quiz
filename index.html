@@ -1529,6 +1529,19 @@ function renderAi(ai, ct, live) {
 
 // ===== 免费 API 额度 · 领 Key / 自建站 / 大厂福利汇总 =====
 let FREEAPIS = null;
+// 能用/不能用 状态存储
+function getFreeApiEnabled() {
+  const s = localStorage.getItem("jwz_ai_freeapi_enabled");
+  return s ? JSON.parse(s) : {};
+}
+function setFreeApiEnabled(uuid, enabled) {
+  const s = getFreeApiEnabled();
+  s[uuid] = enabled;
+  localStorage.setItem("jwz_ai_freeapi_enabled", JSON.stringify(s));
+}
+function isFreeApiEnabled(uuid) {
+  return getFreeApiEnabled()[uuid] !== false;
+}
 async function apifree() {
   header("免费 API 额度 · 领 Key 福利", "home");
   if (!FREEAPIS) {
@@ -1540,15 +1553,31 @@ async function apifree() {
       return;
     }
   }
+  // 给每个条目加 uuid（如果原本没有）
+  for (const g of FREEAPIS.groups || []) {
+    for (const it of g.items || []) {
+      if (!it.uuid) it.uuid = Math.random().toString(36).substr(2, 9);
+    }
+  }
+  // 筛选状态
+  const filterEnabled = localStorage.getItem("jwz_ai_freeapi_filter") !== "only-enabled";
+  const enabledMap = getFreeApiEnabled();
+
   let html = `<div class="card" style="margin-bottom:0">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <b>免费 / 送额度 API 聚合</b>
       <span class="pill">● 持续收集</span>
       <span class="muted" style="font-size:12px">更新于 ${esc(FREEAPIS.updated || "")}</span>
+      <button class="btn ghost" onclick="freeApiRefresh()" style="font-size:12px">刷新列表</button>
+      <select class="btn" style="font-size:12px" onchange="freeApiFilter(this.value)">
+        <option value="all" ${!filterEnabled ? 'selected' : ''}>全部</option>
+        <option value="only-enabled" ${filterEnabled ? 'selected' : ''}>只用能的</option>
+      </select>
     </div>
     <div class="muted" style="margin-top:6px;line-height:1.65">
       汇总官方大厂新人礼包、开源公益反代及社区自建中转站（OneAPI / NewAPI 生态）。
       多数兼容 OpenAI 接口规范，适合用于沉浸式翻译、NextChat、OpenWebUI 及本地代码插件。
+      <span style="margin-left:8px">点击卡片右上角「能用/不能用」标记状态（全局生效）</span>
     </div>
   </div>`;
 
@@ -1556,23 +1585,43 @@ async function apifree() {
     html += `<div class="sect">${esc(g.name)}</div>`;
     if (g.desc) html += `<div class="muted" style="padding:0 16px 8px;font-size:12px;line-height:1.5">${esc(g.desc)}</div>`;
     for (const it of g.items || []) {
-      html += `<div class="row-item" style="align-items:flex-start" onclick="window.open('${esc(it.url)}','_blank','noopener')">
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <b>${esc(it.name)}</b>
-            <span class="pill" style="color:var(--ok);border-color:var(--ok)">${esc(it.tag)}</span>
+      const enabled = isFreeApiEnabled(it.uuid);
+      if (!filterEnabled || enabled) {
+        html += `<div class="row-item" style="align-items:flex-start" onclick="window.open('${esc(it.url)}','_blank','noopener')">
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <b>${esc(it.name)}</b>
+              <span class="pill" style="color:var(--ok);border-color:var(--ok)">${esc(it.tag)}</span>
+            </div>
+            <div style="margin-top:5px;font-size:13px;color:var(--ok);font-weight:600">${esc(it.free_info)}</div>
+            <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>模型:</b> ${esc(it.models)}</div>
+            <div class="muted" style="margin-top:2px;font-size:12px;line-height:1.5;word-break:break-all"><b>接口:</b> <code style="background:var(--card);padding:1px 4px;border-radius:4px;word-break:break-all">${esc(it.base_url)}</code></div>
+            <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>门槛/说明:</b> ${esc(it.req)} · ${esc(it.note)}</div>
           </div>
-          <div style="margin-top:5px;font-size:13px;color:var(--ok);font-weight:600">${esc(it.free_info)}</div>
-          <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>模型:</b> ${esc(it.models)}</div>
-          <div class="muted" style="margin-top:2px;font-size:12px;line-height:1.5;word-break:break-all"><b>接口:</b> <code style="background:var(--card);padding:1px 4px;border-radius:4px;word-break:break-all">${esc(it.base_url)}</code></div>
-          <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>门槛/说明:</b> ${esc(it.req)} · ${esc(it.note)}</div>
-        </div>
-        <span class="arrow">↗</span>
-      </div>`;
+          <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
+            <button class="btn ghost" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();freeApiToggle('${esc(it.uuid)}')">
+              ${enabled ? '✓ 能用' : '✗ 不能用'}
+            </button>
+            <span class="arrow">↗</span>
+          </div>
+        </div>`;
+      }
     }
   }
   html += `<div style="height:24px"></div>`;
   $("#main").innerHTML = html;
+}
+function freeApiToggle(uuid) {
+  const current = isFreeApiEnabled(uuid);
+  setFreeApiEnabled(uuid, !current);
+  apifree();
+}
+function freeApiFilter(value) {
+  localStorage.setItem("jwz_ai_freeapi_filter", value);
+  apifree();
+}
+async function freeApiRefresh() {
+  $("#main").innerHTML = `<div class="card muted">刷新中（暂未接入数据源，待网络恢复后补充）…</div>`;
 }
 
 // ===== 知识点 · 背诵（科目 → 分组 → 正文直接展开）=====
