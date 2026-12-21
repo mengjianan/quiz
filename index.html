@@ -1540,7 +1540,7 @@ function setFreeApiEnabled(uuid, enabled) {
   localStorage.setItem("jwz_ai_freeapi_enabled", JSON.stringify(s));
 }
 function isFreeApiEnabled(uuid) {
-  return getFreeApiEnabled()[uuid] !== false;
+  return getFreeApiEnabled()[uuid] === true;
 }
 async function apifree() {
   header("免费 API 额度 · 领 Key 福利", "home");
