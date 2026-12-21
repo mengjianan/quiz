@@ -1592,8 +1592,8 @@ async function apifree() {
           <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>门槛/说明:</b> ${esc(it.req)} · ${esc(it.note)}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
-          <button class="btn" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();freeApiToggle('${esc(it.uuid)}')" ${!enabled ? 'disabled style="opacity:0.3"' : 'style="background:var(--ok);color:#000"'}>
-            ${enabled ? '✓' : '✗'}
+          <button class="btn" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();freeApiToggle('${esc(it.uuid)}')" style="${isFreeApiEnabled(it.uuid) ? 'background:var(--ok);color:#000' : ''}">
+            ✓
           </button>
           <span class="arrow">↗</span>
         </div>
