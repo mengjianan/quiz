@@ -413,8 +413,9 @@ function header(title, back) {
 
 // 首页
 async function home() {
-  await loadIndex();
   header("首页");
+  const exP = fetch("data/exams.json").then(r => r.json()).catch(() => null);
+  await loadIndex();
   const st = Store.get("stats", {});
   const today = st[new Date().toISOString().slice(0, 10)] || { n: 0, c: 0 };
   const rec = Store.get("rec", {});
@@ -431,7 +432,8 @@ async function home() {
   let html = "";
   // ① 考试倒计时条（置顶，点击进考试中心——即「考试中心」按钮的入口）
   try {
-    const exd = await (await fetch("data/exams.json")).json();
+    const exd = await exP;
+    if (!exd) throw 0;
     const t0 = new Date(new Date().toDateString());
     const upcoming = (exd.exams || []).filter(e => !e.done && e.exam_iso)
       .map(e => ({ e, days: Math.ceil((new Date(e.exam_iso + "T00:00:00") - t0) / 86400000) }))
