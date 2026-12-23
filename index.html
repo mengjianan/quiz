@@ -872,9 +872,9 @@ function me() {
 function clearStudy() {
   if (!confirm("清除做题记录和复习进度？\nAI 设置、Gitee 令牌、JD 历史、简历原文都会保留。")) return;
   const now = Date.now();
-  ["wrong", "last", "review", "stats", "mocks"].forEach(k => Store.remove(k));
+  ["wrong", "last", "review", "stats", "mocks", "rec"].forEach(k => Store.remove(k));
   // 记一个清空时刻，同步时远端比它旧的记录就不会再被拉回来
-  ["wrong", "review", "stats", "mocks"].forEach(k => Store.set(k + "_wipe", now));
+  ["wrong", "review", "stats", "mocks", "rec"].forEach(k => Store.set(k + "_wipe", now));
   syncSoon();
   render();
 }
