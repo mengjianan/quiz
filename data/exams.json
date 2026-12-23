@@ -59,17 +59,6 @@
       "site_url": "https://www.ruankao.org.cn/"
     },
     {
-      "id": "fakao2027",
-      "name": "2027 法考客观题",
-      "group": "法考 · 法律",
-      "exam_iso": "2027-09-11",
-      "exam_text": "2027年9月中旬客观题（预估）",
-      "est": true,
-      "reg_text": "2027年6月（预估）",
-      "reg_url": "https://www.moj.gov.cn/",
-      "site_url": "https://www.moj.gov.cn/"
-    },
-    {
       "id": "ielts2027",
       "name": "2027 雅思 IELTS",
       "group": "出国 · 英语",
@@ -103,28 +92,6 @@
       "site_url": "https://www.ets.org/gre"
     },
     {
-      "id": "toeic2027",
-      "name": "2027 托业 TOEIC",
-      "group": "出国 · 英语（职场）",
-      "exam_iso": "2027-01-17",
-      "exam_text": "每月一场（1月场次预估）",
-      "est": true,
-      "reg_text": "考前 1-2 个月（预估）",
-      "reg_url": "https://toeic.neea.cn/",
-      "site_url": "https://www.ets.org/toeic"
-    },
-    {
-      "id": "duolingo2027",
-      "name": "多邻国英语测试 DET",
-      "group": "出国 · 英语",
-      "exam_iso": "2027-01-09",
-      "exam_text": "线上随约随考（预估场次）",
-      "est": true,
-      "reg_text": "全年开放，随约随考",
-      "reg_url": "https://englishtest.duolingo.com/",
-      "site_url": "https://englishtest.duolingo.com/"
-    },
-    {
       "id": "jlpt2027",
       "name": "2027 日语能力考 JLPT（7月）",
       "group": "出国 · 日语",
@@ -134,17 +101,6 @@
       "reg_text": "2027年3-4月（预估）",
       "reg_url": "https://jlpt.neea.edu.cn/",
       "site_url": "https://www.jlpt.jp/"
-    },
-    {
-      "id": "jtest2027",
-      "name": "2027 J.TEST 实用日语检定",
-      "group": "出国 · 日语",
-      "exam_iso": "2027-01-10",
-      "exam_text": "每年 6 次（1月场预估）",
-      "est": true,
-      "reg_text": "考前约 1 个月（预估）",
-      "reg_url": "http://www.j-test.com/",
-      "site_url": "http://www.j-test.com/"
     },
     {
       "id": "topik2027",
@@ -244,17 +200,6 @@
       "reg_text": "全年开放，随约随考",
       "reg_url": "https://e.huawei.com/cn/talent/certification",
       "site_url": "https://e.huawei.com/cn/talent"
-    },
-    {
-      "id": "pcap",
-      "name": "Python PCAP 认证",
-      "group": "技术 · 编程",
-      "exam_iso": "2027-01-23",
-      "exam_text": "随约随考（Pearson VUE）",
-      "est": true,
-      "reg_text": "全年开放，随约随考",
-      "reg_url": "https://pythoninstitute.org/pcap",
-      "site_url": "https://pythoninstitute.org/"
     },
     {
       "id": "econ2027",
