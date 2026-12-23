@@ -1529,19 +1529,6 @@ function renderAi(ai, ct, live) {
 
 // ===== 免费 API 额度 · 领 Key / 自建站 / 大厂福利汇总 =====
 let FREEAPIS = null;
-// 能用/不能用 状态存储
-function getFreeApiEnabled() {
-  const s = localStorage.getItem("jwz_ai_freeapi_enabled");
-  return s ? JSON.parse(s) : {};
-}
-function setFreeApiEnabled(uuid, enabled) {
-  const s = getFreeApiEnabled();
-  s[uuid] = enabled;
-  localStorage.setItem("jwz_ai_freeapi_enabled", JSON.stringify(s));
-}
-function isFreeApiEnabled(uuid) {
-  return getFreeApiEnabled()[uuid] === true;
-}
 async function apifree() {
   header("免费 API 额度 · 领 Key 福利", "home");
   if (!FREEAPIS) {
@@ -1559,7 +1546,6 @@ async function apifree() {
       if (!it.uuid) it.uuid = Math.random().toString(36).substr(2, 9);
     }
   }
-  const enabledMap = getFreeApiEnabled();
 
   let html = `<div class="card" style="margin-bottom:0">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1571,7 +1557,6 @@ async function apifree() {
     <div class="muted" style="margin-top:6px;line-height:1.65">
       汇总官方大厂新人礼包、开源公益反代及社区自建中转站（OneAPI / NewAPI 生态）。
       多数兼容 OpenAI 接口规范，适合用于沉浸式翻译、NextChat、OpenWebUI 及本地代码插件。
-      <span style="margin-left:8px">点击「能用」按钮标记状态，只亮能用的（全局生效）</span>
     </div>
   </div>`;
 
@@ -1579,7 +1564,6 @@ async function apifree() {
     html += `<div class="sect">${esc(g.name)}</div>`;
     if (g.desc) html += `<div class="muted" style="padding:0 16px 8px;font-size:12px;line-height:1.5">${esc(g.desc)}</div>`;
     for (const it of g.items || []) {
-      const enabled = isFreeApiEnabled(it.uuid);
       html += `<div class="row-item" style="align-items:flex-start" onclick="window.open('${esc(it.url)}','_blank','noopener')">
         <div style="flex:1;min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
@@ -1592,9 +1576,6 @@ async function apifree() {
           <div class="muted" style="margin-top:4px;font-size:12px;line-height:1.5"><b>门槛/说明:</b> ${esc(it.req)} · ${esc(it.note)}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:4px">
-          <button class="btn" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();freeApiToggle('${esc(it.uuid)}')" style="${isFreeApiEnabled(it.uuid) ? 'background:var(--ok);color:#000' : ''}">
-            ✓
-          </button>
           <span class="arrow">↗</span>
         </div>
       </div>`;
@@ -1602,11 +1583,6 @@ async function apifree() {
   }
   html += `<div style="height:24px"></div>`;
   $("#main").innerHTML = html;
-}
-function freeApiToggle(uuid) {
-  const current = isFreeApiEnabled(uuid);
-  setFreeApiEnabled(uuid, !current);
-  apifree();
 }
 async function freeApiRefresh() {
   $("#main").innerHTML = `<div class="card muted">刷新中（暂未接入数据源，待网络恢复后补充）…</div>`;
