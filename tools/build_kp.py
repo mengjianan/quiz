@@ -179,7 +179,14 @@ def main():
 
     out = os.path.join(BASE, "data", "kp.json")
     json.dump({"subjects": subs}, open(out, "w", encoding="utf-8"), ensure_ascii=False)
-    print(f"DONE -> kp.json {os.path.getsize(out)//1024} KB", flush=True)
+    kpdir = os.path.join(BASE, "data", "kp")
+    os.makedirs(kpdir, exist_ok=True)
+    idx = []
+    for i, s in enumerate(subs):
+        json.dump({"name": s["name"], "groups": s["groups"]}, open(os.path.join(kpdir, f"{i}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        idx.append({"name": s["name"], "groups": len(s["groups"]), "cards": sum(len(g["cards"]) for g in s["groups"])})
+    json.dump({"subjects": idx}, open(os.path.join(kpdir, "index.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"DONE -> kp.json {os.path.getsize(out)//1024} KB, kp/ {len(idx)} files", flush=True)
 
 
 if __name__ == "__main__":

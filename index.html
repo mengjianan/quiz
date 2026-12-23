@@ -1599,6 +1599,7 @@ async function freeApiRefresh() {
 
 // ===== 知识点 · 背诵（科目 → 分组 → 正文直接展开）=====
 let KPDATA = null;
+const KP_SUBJ = {};
 const kpSt = { stage: "s", s: 0, g: 0 };
 // KaTeX 按需加载：只有进入知识点才拉脚本与样式，做题页零负担
 let _katexP = null;
@@ -1661,7 +1662,7 @@ async function kp() {
   ready.then((k) => { if (k && state.view === "kp" && kpSt.stage === "c") renderKp(); });
   if (!KPDATA) {
     $("#main").innerHTML = `<div class="card muted">📚 加载知识点卡片…</div>`;
-    try { KPDATA = await (await fetch("data/kp.json")).json(); }
+    try { KPDATA = await (await fetch("data/kp/index.json")).json(); }
     catch (e) {
       if (state.view === "kp") $("#main").innerHTML = `<div class="card muted">加载失败：${esc(e.message)}</div>`;
       return;
@@ -1677,16 +1678,15 @@ function renderKp() {
     let html = `<div class="card muted" style="margin-bottom:0">每张卡片是一个具体知识点，正文直接展开【公式 / 定义】【推导】【怎么用】【易错】，边读边记。</div>`;
     html += `<div class="kphead"><div class="tt">选择科目</div><span class="pill">${subs.length} 科</span></div><div class="kpgrid">`;
     subs.forEach((s, i) => {
-      const n = s.groups.reduce((n, g) => n + g.cards.length, 0);
       html += `<div class="kpcard" onclick="kpPickSubj(${i})">
         <div class="t">${esc(s.name)}</div>
-        <div class="m">${s.groups.length} 组 · ${n} 个知识点</div></div>`;
+        <div class="m">${s.groups} 组 · ${s.cards} 个知识点</div></div>`;
     });
     html += `</div><div style="height:16px"></div>`;
     $("#main").innerHTML = html;
     return;
   }
-  const subj = subs[S.s];
+  const subj = KP_SUBJ[S.s];
   if (S.stage === "g") {
     const n = subj.groups.reduce((n, g) => n + g.cards.length, 0);
     let html = `<div class="kphead"><span class="bk" onclick="kpBack('s')">‹</span>
@@ -1714,7 +1714,19 @@ function renderKp() {
     return;
   }
 }
-function kpPickSubj(i) { kpSt.s = i; kpSt.stage = "g"; renderKp(); }
+async function kpPickSubj(i) {
+  if (!KP_SUBJ[i]) {
+    $("#main").innerHTML = `<div class="card muted">📚 加载知识点卡片…</div>`;
+    try {
+      KP_SUBJ[i] = await (await fetch(`data/kp/${i}.json`)).json();
+    } catch (e) {
+      if (state.view === "kp") $("#main").innerHTML = `<div class="card muted">加载失败：${esc(e.message)}</div>`;
+      return;
+    }
+    if (state.view !== "kp") return;
+  }
+  kpSt.s = i; kpSt.stage = "g"; renderKp();
+}
 function kpPickGroup(i) { kpSt.g = i; kpSt.stage = "c"; renderKp(); }
 function kpBack(stage) { kpSt.stage = stage; renderKp(); }
 
