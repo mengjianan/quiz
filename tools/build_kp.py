@@ -155,7 +155,8 @@ def main():
             intro = (ch.get("intro") or "").replace("**", "")
             focus = ch.get("examFocus") or []
             if intro:
-                cards.append({"q": "本章考什么", "a": intro + ("\n重点：" + "、".join(focus) if focus else "")})
+                title = ch.get("title") or "本章"
+                cards.append({"q": title + " · 本章考什么", "a": intro + ("\n重点：" + "、".join(focus) if focus else "")})
             for s in ch.get("sections") or []:
                 if re.search(r"第\s*\d+\s*题", s.get("title") or ""):
                     continue  # 真题讲解不是知识点
@@ -164,6 +165,16 @@ def main():
                     cards.append({"q": s.get("title", ""), "a": txt})
             if cards:
                 groups.append({"name": ch.get("title") or f.get("title", "章"), "cards": cards})
+        extra_p = os.path.join(AUTHOR_DIR, "designer_extra.json")
+        if os.path.exists(extra_p):
+            extra = json.load(open(extra_p, encoding="utf-8"))
+            gm = {g["name"]: g for g in groups}
+            for gname, cards in extra.items():
+                if gname in gm:
+                    have = {c["q"] for c in gm[gname]["cards"]}
+                    gm[gname]["cards"] += [c for c in cards if c["q"] not in have]
+                else:
+                    groups.append({"name": gname, "cards": cards})
         if groups:
             subs.append({"name": "软件设计师", "groups": groups})
             print(f"软件设计师: {len(groups)} 组 / {sum(len(g['cards']) for g in groups)} 卡", flush=True)
