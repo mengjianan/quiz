@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18",
+  "updated": "2026-12-23",
   "groups": [
     {
       "name": "社区自建 / 免费中转站（New API / One API 生态）",
@@ -130,6 +130,16 @@
           "url": "https://platform.moonshot.cn",
           "req": "手机号注册",
           "note": "长文本处理强，中文阅读与多文件分析出色"
+        },
+        {
+          "name": "魔搭社区 ModelScope",
+          "tag": "官方开源",
+          "free_info": "注册用户免费使用 API-Inference，约每天 2000 请求（单模型上限 500/天）",
+          "models": "Qwen3.5、DeepSeek、GLM 等开源模型",
+          "base_url": "https://api-inference.modelscope.cn/v1",
+          "url": "https://modelscope.cn/my/myaccesstoken",
+          "req": "阿里云账号绑定 + 实名认证",
+          "note": "国内开源模型 API 免费推理，额度宽裕"
         }
       ]
     },
@@ -176,6 +186,206 @@
           "url": "https://dash.cloudflare.com",
           "req": "Cloudflare 账号（免绑卡）",
           "note": "全球边缘节点，延迟低，适合 Serverless 自动化"
+        },
+        {
+          "name": "Google Gemini",
+          "tag": "官方免费档",
+          "free_info": "永久免费档，免绑卡；1M 上下文模型可用（额度以 AI Studio 为准）",
+          "models": "Gemini 3.8 Flash、Gemini 3.6 Flash、Gemini 3.1 Flash-Lite、Gemma 4 等",
+          "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+          "url": "https://aistudio.google.com/app/apikey",
+          "req": "Google 账号注册",
+          "note": "免费档提示词可能被用于改进产品；OpenAI 兼容路径为 /v1beta/openai/"
+        },
+        {
+          "name": "Mistral AI",
+          "tag": "官方免费档",
+          "free_info": "免费实验档免绑卡，开放 10 款免费模型",
+          "models": "Mistral Small / Large、Codestral、Ministral 等",
+          "base_url": "https://api.mistral.ai/v1",
+          "url": "https://console.mistral.ai/api-keys",
+          "req": "邮箱注册",
+          "note": "欧洲大模型厂商，OpenAI 兼容格式"
+        },
+        {
+          "name": "Cohere",
+          "tag": "官方试用档",
+          "free_info": "免费 Trial Key（免绑卡）：每月约 1000 次 API 调用，仅限非商业用途",
+          "models": "Command A、Command R+、Command R、Aya Expanse / Vision 等",
+          "base_url": "https://api.cohere.ai/compatibility/v1",
+          "url": "https://dashboard.cohere.com/api-keys",
+          "req": "邮箱注册",
+          "note": "OpenAI 兼容路径在 /compatibility/v1"
+        },
+        {
+          "name": "NVIDIA NIM",
+          "tag": "100+ 模型",
+          "free_info": "加入 NVIDIA 开发者计划后免费调用 100+ 模型（按模型限速）",
+          "models": "Nemotron、Llama、Qwen、DeepSeek、GLM 等",
+          "base_url": "https://integrate.api.nvidia.com/v1",
+          "url": "https://build.nvidia.com/settings/api-keys",
+          "req": "NVIDIA 开发者账号（手机验证）",
+          "note": "仅原型/研究/测试用途，生产需 NVIDIA AI Enterprise 授权"
+        },
+        {
+          "name": "Grok (xAI)",
+          "tag": "官方免费档",
+          "free_info": "注册即送免费额度，含 2 款免费模型（以控制台为准）",
+          "models": "Grok 系列",
+          "base_url": "https://api.x.ai/v1",
+          "url": "https://console.x.ai/",
+          "req": "xAI 账号注册",
+          "note": "额度与活动以官网为准"
+        },
+        {
+          "name": "OpenCode Zen",
+          "tag": "20 款免费",
+          "free_info": "注册后免费调用 20 款模型，最高 4M 上下文",
+          "models": "GPT、Claude、Gemini、Qwen 等（以平台列表为准）",
+          "base_url": "https://opencode.ai/zen/v1",
+          "url": "https://opencode.ai/auth",
+          "req": "注册账号",
+          "note": "面向编码代理场景的免费网关"
+        },
+        {
+          "name": "Kilo Code 免费池",
+          "tag": "免 Key",
+          "free_info": "18 款免费模型，免绑卡，免费池无需 API Key，约 200 请求/小时",
+          "models": "Nemotron、openrouter/free、kilo-auto/free 等",
+          "base_url": "https://api.kilo.ai/api/gateway",
+          "url": "https://app.kilo.ai/profile",
+          "req": "GitHub 登录领 Key（免费池可免 Key）",
+          "note": "免费池会轮换，以平台模型页为准"
+        },
+        {
+          "name": "LLM7.io",
+          "tag": "免 Key 网关",
+          "free_info": "turbo 系列模型无需 Key、无需注册即可调用",
+          "models": "gpt-20b 等 turbo 模型",
+          "base_url": "https://api.llm7.io/v1",
+          "url": "https://token.llm7.io",
+          "req": "可直接调用；注册可取 Key 保底",
+          "note": "免费入口未公开文档，可能随时调整"
+        },
+        {
+          "name": "OVHcloud AI Endpoints",
+          "tag": "匿名免费档",
+          "free_info": "匿名免费档：无需注册和 API Key，每 IP 每模型 2 请求/分钟",
+          "models": "Qwen3.5、gpt-oss、Llama、Mistral 等 20+ 开源模型",
+          "base_url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
+          "url": "https://www.ovhcloud.com/en/public-cloud/ai-endpoints/catalog/",
+          "req": "无需注册（匿名档）；注册可取更高限额",
+          "note": "欧洲数据中心，OpenAI 兼容"
+        },
+        {
+          "name": "Ollama Cloud",
+          "tag": "云托管",
+          "free_info": "免费档可调用 2 款云模型（以官网为准）",
+          "models": "Ollama 云端模型",
+          "base_url": "https://ollama.com/v1",
+          "url": "https://ollama.com/settings/keys",
+          "req": "Ollama 账号登录",
+          "note": "本地 Ollama 的云端补充"
+        },
+        {
+          "name": "Chutes.ai",
+          "tag": "去中心化推理",
+          "free_info": "免费档开放 2 款模型（以官网为准）",
+          "models": "开源推理模型",
+          "base_url": "https://llm.chutes.ai/v1",
+          "url": "https://chutes.ai/",
+          "req": "邮箱注册",
+          "note": "去中心化 GPU 推理网络"
+        },
+        {
+          "name": "glhf.chat",
+          "tag": "开源免费",
+          "free_info": "提供 2 款免费模型",
+          "models": "开源模型（以官网为准）",
+          "base_url": "https://glhf.chat/api/openai/v1",
+          "url": "https://glhf.chat/",
+          "req": "GitHub 登录",
+          "note": "OpenAI 兼容"
+        },
+        {
+          "name": "Agnes AI",
+          "tag": "6 款免费模型",
+          "free_info": "免费档开放 6 款模型",
+          "models": "开源/商用模型（以官网为准）",
+          "base_url": "https://apihub.agnes-ai.com/v1",
+          "url": "https://platform.agnes-ai.com/settings/apiKeys",
+          "req": "邮箱注册",
+          "note": "以官网模型列表为准"
+        },
+        {
+          "name": "Vaaya",
+          "tag": "每日 20 万 tokens",
+          "free_info": "每账号每天 20 万 tokens、30 RPM，免绑卡",
+          "models": "gpt-oss-120b、DeepSeek-V4-Flash、Gemma 4 等",
+          "base_url": "https://vaaya.ai/api/llm/v1",
+          "url": "https://vaaya.ai/free-llm-api",
+          "req": "GitHub 账号（注册满 90 天）",
+          "note": "额度每天 0 点（IST）重置"
+        },
+        {
+          "name": "Runcrate",
+          "tag": "每周免费额度",
+          "free_info": "GitHub 登录免绑卡，5 款开源模型按周发放免费额度（每周一重置）",
+          "models": "DeepSeek-V4.1-Flash、GLM-5.3、Qwen3.8-Flash、gpt-oss-120b 等",
+          "base_url": "https://api.runcrate.ai/v1",
+          "url": "https://www.runcrate.ai/inference/free",
+          "req": "GitHub 账号（注册满 30 天），单账号一份额度",
+          "note": "Google 注册需绑卡；GitHub 登录免绑卡"
+        },
+        {
+          "name": "Aion Labs",
+          "tag": "角色扮演向",
+          "free_info": "永久免费档：15 RPM、每天 2 万 tokens（需验证卡但不扣款）",
+          "models": "aion-2.0、aion-3.0、aion-rp-llama-3.1-8b 等",
+          "base_url": "https://api.aionlabs.ai/v1",
+          "url": "https://www.aionlabs.ai/app/api-keys/",
+          "req": "注册 + 支付卡验证（不扣款）",
+          "note": "专注角色扮演和故事创作"
+        },
+        {
+          "name": "Gonka Broker",
+          "tag": "每月约 100 万 tokens",
+          "free_info": "永久免费档：每月约 100 万 tokens，免绑卡，需手机验证",
+          "models": "MiniMax-M2.7、DeepSeek-V4-Flash、GLM-5.3-Flash 等",
+          "base_url": "https://proxy.gonkabroker.com/v1",
+          "url": "https://app.gonkabroker.com/signup",
+          "req": "真实手机号验证",
+          "note": "额度每月重置，模型清单随网络治理变动"
+        },
+        {
+          "name": "AxForge",
+          "tag": "每 30 天 300 万 tokens",
+          "free_info": "免费档：每 30 天 300 万 tokens（跨模型共享），需卡验证但不扣款",
+          "models": "qwen3.8-27b、glm-5.3-flash、mimo-v2.6-flash 等",
+          "base_url": "https://api.axforge.ai/v1",
+          "url": "https://axforge.ai/pricing/",
+          "req": "注册 + 支付卡验证（不扣款）",
+          "note": "欧盟机房（瑞典斯德哥尔摩），不记录提示词"
+        },
+        {
+          "name": "CLōD",
+          "tag": "每日 20 万 tokens",
+          "free_info": "免费档免绑卡：每天 50 请求、20 万 tokens（免费文本模型共享）",
+          "models": "gemma-4-31b-it、qwen3p5-9b、trinity-mini 等",
+          "base_url": "https://api.clod.io/v1",
+          "url": "https://clod.io/pricing/",
+          "req": "邮箱注册",
+          "note": "免费请求不扣费，超限直接报错"
+        },
+        {
+          "name": "Inpherio",
+          "tag": "每日 25 次免费调用",
+          "free_info": "永久免费档免绑卡：每天 25 次调用、2 万 tokens（需开 2FA）",
+          "models": "gemma4、qwen3.5、granite3.3 等",
+          "base_url": "https://inpherio.co.uk/v1",
+          "url": "https://inpherio.co.uk/free-models",
+          "req": "邮箱验证 + 两步验证（2FA）",
+          "note": "英国聚合平台，免费模型由独立主机提供"
         }
       ]
     }
