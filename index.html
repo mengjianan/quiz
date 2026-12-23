@@ -408,7 +408,10 @@ function prefetchQ(q) {
 function go(view, arg) { state.view = view; state.arg = arg; render(); syncOnOpen(); }
 
 function header(title, back) {
-  $("#topbar").innerHTML = `<div class="row">${back ? `<button class="back" onclick="go('${back}')">‹</button>` : ""}<h1>${esc(title)}</h1></div>`;
+  const nav = typeof back === "string" && back.indexOf(":") > 0
+    ? `go('${back.split(":")[0]}','${esc(back.split(":")[1])}')`
+    : `go('${back}')`;
+  $("#topbar").innerHTML = `<div class="row">${back ? `<button class="back" onclick="${nav}">‹</button>` : ""}<h1>${esc(title)}</h1></div>`;
 }
 
 // 首页
@@ -557,7 +560,7 @@ async function startRandom(n) {
     }
     if (!POOL[sid].length) { alert("该科目为主观题练习（申论），请从章节进入；随机/模拟考仅支持客观题科目。"); return; }
     const qs = shuffle([...POOL[sid]]).slice(0, n);
-    startQuiz("random", qs, `随机练习·${INDEX.subjects.find(s => s.id === sid).name}`);
+    startQuiz("random", qs, `随机练习·${INDEX.subjects.find(s => s.id === sid).name}`, { subjectId: sid });
   } catch (e) {
     alert("题库加载失败，请重试：" + e.message);
   }
@@ -581,7 +584,11 @@ function quiz() {
   const isMulti = q.type === "multi";
   const isSubj = q.type === "subjective" || !(q.options && q.options.length);
   const picked = Q.picked[q.id] || (isMulti ? [] : null);
-  header(Q.label, Q.mode === "wrong" ? "wrong" : Q.mode === "jdrill" ? "jd" : (Q.mode === "random" ? "catalog" : "catalog2"));
+  const backCid = Q.chapterId || (Q.qs[0] && Q.qs[0].id && String(Q.qs[0].id).split("#")[0]);
+  const chap = backCid && INDEX && !String(backCid).startsWith("jd:") && findChapter(backCid);
+  const back = Q.mode === "wrong" ? "wrong" : Q.mode === "jdrill" ? "jd"
+    : chap ? "catalog2:" + chap.subjectId : (Q.mode === "random" ? "catalog2:" + (Q.subjectId || "") : "catalog2");
+  header(Q.label, back);
   $("#topbar").innerHTML += `<div class="prog">${Q.qs.map((x, i) => `<i class="${Q.judged[x.id] ? (Q.judged[x.id].correct ? "ok" : "bad") : ""}"></i>`).join("")}</div>`;
 
   const tags = [`<span class="pill">${Q.idx + 1} / ${Q.qs.length}</span>`,
