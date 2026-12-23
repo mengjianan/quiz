@@ -68,6 +68,202 @@
       ]
     },
     {
+      "name": "注册送额度中转站（公益站 / 福利站）",
+      "desc": "新注册送站内额度，多数支持每日签到续领；站内刀/积分按站内比例折算，以各站公告为准；部分站点为个人运营，建议小额使用、不要把敏感信息交给它们",
+      "items": [
+        {
+          "name": "无限可能 API",
+          "tag": "每日签到",
+          "free_info": "注册 0.5 站内刀 + 首签 0.5 站内刀，之后每天 0.5 站内刀",
+          "models": "GPT-6.3-Astra / GPT-6.2 / GPT-6.1 / GPT Image / Gemini 绘图",
+          "base_url": "注册后控制台查看",
+          "url": "https://api.wuxiankeneng.top/register",
+          "req": "仅支持 QQ 邮箱验证码注册",
+          "note": "OpenAI 协议；1 元人民币 = 1 站内刀，文本默认 0.12 倍率"
+        },
+        {
+          "name": "DoCode",
+          "tag": "注册送 50",
+          "free_info": "注册 50 站内刀（部分渠道首日可达 300 站内刀），有免费抽奖",
+          "models": "Claude / GPT 等，需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://docode.cc/register",
+          "req": "邮箱/账号注册",
+          "note": "Anthropic + OpenAI 双协议；已上架 claude-sonnet-5-6 / opus-5-6、GPT-6.3 Astra"
+        },
+        {
+          "name": "Redapi 红联 API",
+          "tag": "进群领额度",
+          "free_info": "进群绑定 QQ 后领取 50 站内刀 + 0.5 站内刀通用余额；群内可 /签到",
+          "models": "GPT / Claude / Gemini / Grok / 国产模型",
+          "base_url": "注册后控制台查看",
+          "url": "https://redapi.vip/register",
+          "req": "注册 + 进群绑定 QQ（群号 894796942）",
+          "note": "每账号限领一次；Anthropic + OpenAI 双协议"
+        },
+        {
+          "name": "12ZX",
+          "tag": "每日约 100",
+          "free_info": "首签约 100 站内刀，之后约 100 站内刀/天（邀请另送 300）",
+          "models": "GPT-6.3-Astra / GPT-6.2 / GPT-6.1 / Codex",
+          "base_url": "注册后控制台查看",
+          "url": "https://www.12zx.net/auth?mode=register",
+          "req": "邮箱注册",
+          "note": "OpenAI 协议"
+        },
+        {
+          "name": "ChatflowsAI",
+          "tag": "每日 50",
+          "free_info": "首签 50 站内刀，之后 50 站内刀/天",
+          "models": "GPT-6.2 系列",
+          "base_url": "注册后控制台查看",
+          "url": "https://ai.chatflowsai.com/register",
+          "req": "邮箱注册",
+          "note": "注册即可，无需邀请码"
+        },
+        {
+          "name": "OmniAI",
+          "tag": "注册送 800",
+          "free_info": "通过邀请链接注册送 800 站内刀",
+          "models": "GPT-6 系列",
+          "base_url": "注册后控制台查看",
+          "url": "https://sub.omniai.cc/register",
+          "req": "邮箱注册（需走邀请链接）",
+          "note": "控制台查看支持的模型清单"
+        },
+        {
+          "name": "星驰管家",
+          "tag": "注册送 $1000",
+          "free_info": "通过邀请链接注册送 $1000",
+          "models": "GPT-6a 等（机器人内查看）",
+          "base_url": "Telegram 机器人内获取",
+          "url": "https://t.me/xingchi66bot",
+          "req": "Telegram 账号",
+          "note": "Telegram 机器人形式，非网页站"
+        },
+        {
+          "name": "贾维斯公益站",
+          "tag": "每日约 $300",
+          "free_info": "首签约 $300，之后约 $300/天",
+          "models": "gpt-6.1-sol / gpt-6.3-astra / gpt-6-astra",
+          "base_url": "注册后控制台查看",
+          "url": "https://jarvisai.to/register",
+          "req": "邮箱注册",
+          "note": "OpenAI 协议"
+        },
+        {
+          "name": "KEY RUO",
+          "tag": "积分制",
+          "free_info": "进群领兑换码 100 积分 + 首签 100 积分（200 积分起），之后 100 积分/天",
+          "models": "Claude / GPT 等，需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://t.me/+D78ZY7g6x4MzNDBh",
+          "req": "Telegram 群内获取",
+          "note": "Anthropic + OpenAI 双协议"
+        },
+        {
+          "name": "OpenMinds 公益站",
+          "tag": "每日 200",
+          "free_info": "每天额度池 200 站内刀（每天重置，不累积）",
+          "models": "gpt-6.1-sol / gpt-6-astra",
+          "base_url": "注册后控制台查看",
+          "url": "https://openminds.one/register",
+          "req": "邮箱注册",
+          "note": "Codex CLI 协议"
+        },
+        {
+          "name": "AgentRouter",
+          "tag": "注册送 $100",
+          "free_info": "注册 $100 + 首签 $25，之后 $25/天（邀请另送 $50）",
+          "models": "4 个模型可查",
+          "base_url": "注册后控制台查看",
+          "url": "https://agentrouter.org/register",
+          "req": "邮箱/GitHub 注册",
+          "note": "Anthropic + OpenAI 双协议"
+        },
+        {
+          "name": "AnyRouter",
+          "tag": "注册送 $75",
+          "free_info": "注册 $75 + 首签 $25，之后 $25/天（邀请另送 $50）",
+          "models": "需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://anyrouter.top/register",
+          "req": "邮箱注册",
+          "note": "Anthropic + OpenAI 双协议；有社区自动签到插件"
+        },
+        {
+          "name": "Happy Code",
+          "tag": "注册送 $100",
+          "free_info": "注册即送 $100",
+          "models": "需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://happycodeai.com/register",
+          "req": "邮箱注册",
+          "note": "无签到，一次性额度"
+        },
+        {
+          "name": "Prime Relay",
+          "tag": "注册送 $20",
+          "free_info": "注册送 $20，支持每日签到",
+          "models": "Claude / GPT 等",
+          "base_url": "注册后控制台查看",
+          "url": "https://www.primerelay.online/register",
+          "req": "邮箱注册",
+          "note": "OpenAI 协议"
+        },
+        {
+          "name": "Codex Relay",
+          "tag": "注册送 $10",
+          "free_info": "注册送 $10",
+          "models": "需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://codex-relay.codes/register",
+          "req": "邮箱注册",
+          "note": "一次性额度"
+        },
+        {
+          "name": "Matrix",
+          "tag": "积分制",
+          "free_info": "通过邀请链接注册送 600 积分",
+          "models": "需登录查看",
+          "base_url": "注册后控制台查看",
+          "url": "https://matrix.mzsjai.com/login?redirect=%2Fapp%2Fgrowth",
+          "req": "邮箱注册（需走邀请链接）",
+          "note": "OpenAI 兼容"
+        },
+        {
+          "name": "万家灯火",
+          "tag": "进群领额度",
+          "free_info": "进群绑定 QQ 领 50 站内刀 + ¥2 通用体验额度；充值 ¥10 后每日签到随机领 ¥0.1~1",
+          "models": "GPT / Claude / Gemini / Grok / 国产模型",
+          "base_url": "注册后控制台查看",
+          "url": "https://wjapi.vip/register",
+          "req": "注册 + 进群绑定 QQ",
+          "note": "Anthropic + OpenAI 双协议"
+        },
+        {
+          "name": "Claude Agent",
+          "tag": "限时免费组",
+          "free_info": "限时福利组开放指定 Flash 模型，活动期限和额度以站内公告为准",
+          "models": "Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / DeepSeek 等",
+          "base_url": "注册后控制台查看",
+          "url": "https://claudeagent.com.cn/sign-up",
+          "req": "邮箱注册",
+          "note": "无签到，Anthropic + OpenAI 双协议"
+        },
+        {
+          "name": "Mirasim",
+          "tag": "新手引导送额",
+          "free_info": "完成新手引导 $5（邀请另送 $10）",
+          "models": "Claude / GPT / Gemini / Kimi / DeepSeek 等",
+          "base_url": "Mirasim 客户端内配置",
+          "url": "https://mirasim.ai/pricing",
+          "req": "注册 + 完成新手引导",
+          "note": "需使用 Mirasim 客户端，非常规 API 中转"
+        }
+      ]
+    },
+    {
       "name": "国内主流厂商（官方注册即送 / 长期免费用）",
       "desc": "大厂官方开发者平台，服务极度稳定；额度和赠送活动以官网「费用/代金券」页为准，本页只收录链接与已知长期免费项",
       "items": [
@@ -166,16 +362,6 @@
           "url": "https://console.groq.com",
           "req": "Google 或 GitHub 授权",
           "note": "推理速度极快，语音识别表现好"
-        },
-        {
-          "name": "GitHub Models",
-          "tag": "微软生态",
-          "free_info": "面向 GitHub 开发者的免费 API 调试限额",
-          "models": "GPT-4o、o 系列、Claude、Phi、Llama 等",
-          "base_url": "https://models.github.ai/v1",
-          "url": "https://github.com/features/models",
-          "req": "GitHub 账号生成 Token",
-          "note": "旧入口 github.com/marketplace/models 已 404，认准 models.github.ai"
         },
         {
           "name": "Cloudflare Workers AI",
@@ -386,6 +572,76 @@
           "url": "https://inpherio.co.uk/free-models",
           "req": "邮箱验证 + 两步验证（2FA）",
           "note": "英国聚合平台，免费模型由独立主机提供"
+        },
+        {
+          "name": "Cerebras Inference",
+          "tag": "注册送 $5",
+          "free_info": "有效支付方式可得一次性 $5 试用金，激活后 30 天有效",
+          "models": "Llama、Qwen 等（Cerebras 高速推理）",
+          "base_url": "https://api.cerebras.ai/v1",
+          "url": "https://cloud.cerebras.ai/",
+          "req": "注册 + 有效支付方式",
+          "note": "极快推理；试用金 30 天过期"
+        },
+        {
+          "name": "AMD Token Factory",
+          "tag": "官方免费",
+          "free_info": "中国站免费托管模型 API，模型和用量以账号控制台为准",
+          "models": "托管开源模型（控制台查看）",
+          "base_url": "控制台查看",
+          "url": "https://developer.amd.com.cn/radeon/tokenfactory",
+          "req": "AMD 开发者账号注册",
+          "note": "2026-12 官方文档核对"
+        },
+        {
+          "name": "LiveKit Inference",
+          "tag": "每月 $2.5",
+          "free_info": "Build 免费档每月 $2.50 推理额度（LLM / 语音识别 / 合成共享）",
+          "models": "支持 LLM、ASR、TTS 等",
+          "base_url": "https://livekit.com/pricing/inference 文档",
+          "url": "https://livekit.com/pricing/inference",
+          "req": "注册 LiveKit 账号",
+          "note": "主要面向实时语音/多模态场景"
+        },
+        {
+          "name": "EdgeOne Makers",
+          "tag": "每月 50 万 Token",
+          "free_info": "免费版内置模型每月 50 万 Token（限时扶持政策），同账号项目共享",
+          "models": "内置开源模型（以平台为准）",
+          "base_url": "见 pages.edgeone.ai 文档",
+          "url": "https://pages.edgeone.ai/use-cases/free-llm-api",
+          "req": "注册腾讯云 EdgeOne 账号",
+          "note": "限时政策，可能调整"
+        },
+        {
+          "name": "openKylin Token 中心",
+          "tag": "每日签到",
+          "free_info": "openKylin 3.0 Token 中心每日签到领免费 Token，单日数量未写明",
+          "models": "qwen3.8-max / qwen3.7-plus / deepseek-v4-pro / deepseek-v4-flash",
+          "base_url": "平台控制台查看",
+          "url": "https://www.openkylin.top/",
+          "req": "openKylin 账号",
+          "note": "国产开源操作系统社区福利"
+        },
+        {
+          "name": "Stability AI API",
+          "tag": "注册送 25 credits",
+          "free_info": "新账号送 25 免费 credits（1 credit = $0.01，Google 登录）",
+          "models": "Stable Diffusion / 图像生成系列",
+          "base_url": "https://api.stability.ai",
+          "url": "https://platform.stability.ai/",
+          "req": "Google 登录注册",
+          "note": "图像生成，未写失效日"
+        },
+        {
+          "name": "deAPI 图片生成",
+          "tag": "注册送 $5",
+          "free_info": "免费账号绑卡后 $5、30 天有效；免费账号每天最多 100 次图片请求",
+          "models": "图片生成模型",
+          "base_url": "https://api.deapi.ai",
+          "url": "https://deapi.ai/lp/en/free-image-generation-api",
+          "req": "注册 + 绑卡（不扣款）",
+          "note": "图片生成专用"
         }
       ]
     }
