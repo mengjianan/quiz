@@ -282,7 +282,7 @@ function render() {
   $("#nav").innerHTML = NAV.map(([v,t,ic]) =>
     `<a href="#" class="${state.view===v||(v==="catalog"&&["quiz","mock","report","catalog2"].includes(state.view))?"on":""}" onclick="go('${v}')"><span class="ic">${ic}</span>${t}</a>`).join("");
   ({ home, catalog, catalog2, quiz, wrong, stats, me, mock, report, quizMock, links, hotspot, exams, kp, gh: ghrank, ai: aihot, apifree,
-     jd: jdHome, jdInput, jdResult, directions: directionsPage, jdCompare, settings, resumePage })[state.view](state.arg);
+     jd: jdHome, jdInput, jdResult, directions: directionsPage, jdCompare, settings, resumePage, career: careerPage })[state.view](state.arg);
   window.scrollTo(0, 0);
 }
 function login() {
@@ -470,6 +470,12 @@ async function home() {
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('kp')">知识点 · 背诵</button>
     <button class="btn ghost" style="grid-column:1/-1" onclick="go('jd')">JD 解析 · 岗位匹配 / 面试 / 收入</button>
   </div></div>`;
+  html += `<div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="flex:1;min-width:180px"><div style="font-size:17px;font-weight:600">职业底层架构</div><div class="muted" style="font-size:13px;margin-top:4px">价值交付链 · 全量岗位筛选 · 出国路径 · 被动收入任务 · 行动追踪</div></div>
+      <button class="btn" onclick="go('career')">进入</button>
+    </div>
+  </div>`;
   // ⑤ 错题本 + 模拟考试 并一行
   html += `<div class="card"><div class="grid2">
     <button class="btn ghost" onclick="go('wrong')">错题本 ${Object.keys(wrong).length}</button>
@@ -1765,6 +1771,348 @@ async function exams() {
   }
   $("#main").innerHTML = html;
 }
+// ================= 职业底层架构 =================
+const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "" };
+const CAR_TABS = [["chain", "交付链"], ["roles", "岗位筛选"], ["paths", "路径与费用"], ["income", "被动收入"], ["track", "行动追踪"], ["verdict", "结论"]];
+const CAR_AI_RANK = { "低": 1, "中": 2, "高": 3 };
+function carSt() {
+  const d = Store.get("career_state", {}) || {};
+  return {
+    path: d.path || "p2", target: d.target || "2029-09-01", hours: d.hours || 8,
+    ms: d.ms || {}, skills: d.skills || {}, reviews: d.reviews || [],
+    batch: d.batch || [], cursor: Number(d.cursor) || 0, incomeDone: d.incomeDone || {},
+    lastReview: d.lastReview || ""
+  };
+}
+function carSave(s) { Store.set("career_state", s); }
+function carDaysAgo(iso) {
+  const t = new Date(iso + "T00:00:00");
+  return Math.max(0, Math.floor((Date.now() - t.getTime()) / 86400000));
+}
+function carChainName(id) {
+  const c = CAR_ST.data && CAR_ST.data.chain.find(x => x.id === id);
+  return c ? c.name : id;
+}
+function careerPage() {
+  header("职业底层架构", "home");
+  if (CAR_ST.data) { paintCareer(); return; }
+  $("#main").innerHTML = `<div class="card muted">正在加载职业底层架构…</div>`;
+  Promise.all([
+    fetch("data/career.json").then(r => r.json()),
+    fetch("data/career_income.json").then(r => r.json()).catch(() => null)
+  ]).then(([d, inc]) => {
+    CAR_ST.data = d; CAR_ST.incomeRec = inc;
+    const st = carSt();
+    if (!st.batch.length && inc && inc.tasks) {
+      st.batch = inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 3).map(t => t.id);
+      carSave(st);
+    }
+    if (state.view === "career") paintCareer();
+  }).catch(e => {
+    if (state.view === "career") $("#main").innerHTML = `<div class="card muted">加载失败：${esc(e.message || e)}</div>`;
+  });
+}
+function carTab(k) { CAR_ST.tab = k; paintCareer(); }
+function carSetChain(id) { CAR_ST.roleChain = id; CAR_ST.tab = "roles"; paintCareer(); }
+function carSetFilter(id) { CAR_ST.roleChain = id; carPaintRoleList(); }
+function carSetSort(v) { CAR_ST.roleSort = v; carPaintRoleList(); }
+function carSetQ(v) { CAR_ST.roleQ = v; carPaintRoleList(); }
+function carToggleRole(id) { CAR_ST.openRole = CAR_ST.openRole === id ? "" : id; carPaintRoleList(); }
+function carPaintRoleList() {
+  const box = document.getElementById("car-role-list");
+  if (!box) return;
+  const d = CAR_ST.data, q = (CAR_ST.roleQ || "").trim().toLowerCase();
+  let list = d.roles.filter(r => CAR_ST.roleChain === "all" || r.chain === CAR_ST.roleChain);
+  if (q) list = list.filter(r => [r.name, r.obj, r.tools, r.must].join(" ").toLowerCase().includes(q));
+  const sort = CAR_ST.roleSort;
+  list = [...list].sort((a, b) => {
+    if (sort === "aiLow") return (CAR_AI_RANK[a.ai] || 9) - (CAR_AI_RANK[b.ai] || 9) || b.irr - a.irr;
+    if (sort === "aiHigh") return (CAR_AI_RANK[b.ai] || 0) - (CAR_AI_RANK[a.ai] || 0) || b.irr - a.irr;
+    return (b[sort] || 0) - (a[sort] || 0);
+  });
+  box.innerHTML = `<div class="muted" style="font-size:13px;margin:8px 0">共 ${list.length} 个岗位，点开看解剖</div>` + (list.length ? list.map(r => {
+    const open = CAR_ST.openRole === r.id;
+    return `<div class="card" style="margin:10px 0;padding:12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;cursor:pointer;align-items:flex-start" onclick="carToggleRole('${r.id}')">
+        <div style="flex:1"><b>${esc(r.name)}</b>
+          <span class="pill">${esc(carChainName(r.chain))}</span>
+          <span class="pill">${r.depth === "deep" ? "深" : "简"}</span>
+          <div class="muted" style="font-size:13px;margin-top:4px">AI 冲击 ${esc(r.ai)} · 不可替代 ${r.irr}/5 · 被动 ${r.passive}/5（${esc(r.passiveType)}）· 出国 ${r.abroad}/5</div>
+        </div>
+        <div class="muted" style="font-size:18px">${open ? "▴" : "▾"}</div>
+      </div>
+      ${open ? `<div style="margin-top:10px;font-size:14px;line-height:1.65">
+        <div><b>实际工作内容</b>：${esc(r.day)}</div>
+        <div style="margin-top:6px"><b>工具栈</b>：${esc(r.tools)}</div>
+        <div style="margin-top:6px"><b>知识底座</b>：必须懂 ${esc(r.must)}；知道即可 ${esc(r.know)}</div>
+        <div style="margin-top:6px"><b>AI 协作</b>：现在 ${esc(r.aiNow)}；3 年后 ${esc(r.aiFuture)}</div>
+        <div style="margin-top:6px"><b>AI 冲击理由</b>：${esc(r.aiWhy)}</div>
+        <div style="margin-top:6px"><b>评分理由</b>：不可替代 ${esc(r.irrWhy)}；出国适配 ${esc(r.abroadWhy)}</div>
+        <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line)">
+          <div><b>经营视角</b></div>
+          <div>成本结构：${esc(r.cost)}</div>
+          <div>定价权来源：${esc(r.pricing)}</div>
+          <div>杠杆类型：${esc(r.leverage)}</div>
+          <div>技能包置换：${esc(r.swap)}</div>
+          <div style="margin-top:4px">关键判断：${esc(r.verdict)}</div>
+        </div>
+      </div>` : ""}
+    </div>`;
+  }).join("") : `<div class="card muted">没有匹配的岗位</div>`);
+}
+function carChainHtml() {
+  const d = CAR_ST.data;
+  const byId = Object.fromEntries(d.roles.map(r => [r.id, r]));
+  let h = `<div class="card">
+    <div style="font-size:14px;font-weight:600">最高杠杆动作（接下来 6 个月只做这一件事）</div>
+    <div style="margin-top:6px;font-size:14px;line-height:1.6">${esc(d.verdict.action)}</div>
+    <div class="muted" style="font-size:12px;margin-top:8px">数据截至 ${esc(d.updated)}（${carDaysAgo(d.updated)} 天前）· ${esc(d.note)}</div>
+  </div>`;
+  h += `<div class="muted" style="margin:12px 16px 6px;font-size:13px">一条需求从提出到产生收入：需求定义 → 设计/原型 → 实现（前端/后端/数据/算法）→ 验证 → 部署/运维 → 增长/变现</div>`;
+  for (const c of d.chain) {
+    const names = (c.roles || []).map(id => byId[id] && byId[id].name).filter(Boolean);
+    h += `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <b style="font-size:16px">${esc(c.name)}</b>
+        <span class="pill" style="border-color:${c.ai === "高" ? "var(--bad)" : c.ai === "中" ? "var(--acc)" : "var(--line)"}">AI 冲击 ${esc(c.ai)}</span>
+      </div>
+      <div class="muted" style="font-size:13px;margin-top:4px">${esc(c.desc)}</div>
+      <div style="margin-top:8px;font-size:13px"><b>代表岗位</b>：${names.map(n => `<span class="pill">${esc(n)}</span>`).join("") || "—"}</div>
+      <div style="margin-top:8px;font-size:13px"><b>共性</b>：${esc(c.common)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>分化点</b>：${esc(c.split)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>冲击理由</b>：${esc(c.aiWhy)}</div>
+      <button class="btn ghost" style="margin-top:10px;padding:6px 12px;font-size:13px" onclick="carSetChain('${c.id}')">筛出本环节岗位</button>
+    </div>`;
+  }
+  return h;
+}
+function carRolesHtml() {
+  const d = CAR_ST.data;
+  const chips = [["all", "全部"]].concat(d.chain.map(c => [c.id, c.name])).map(([id, n]) =>
+    `<button class="btn ghost" style="padding:5px 10px;font-size:12px;${CAR_ST.roleChain === id ? "border-color:var(--acc);color:var(--acc)" : ""}" onclick="carSetFilter('${id}')">${esc(n)}</button>`).join("");
+  return `<div class="card" style="padding:12px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">${chips}</div>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center">
+      <select id="car-sort" onchange="carSetSort(this.value)" style="flex:1;min-width:140px">
+        <option value="irr" ${CAR_ST.roleSort === "irr" ? "selected" : ""}>按不可替代性</option>
+        <option value="passive" ${CAR_ST.roleSort === "passive" ? "selected" : ""}>按被动收入潜力</option>
+        <option value="abroad" ${CAR_ST.roleSort === "abroad" ? "selected" : ""}>按出国适配度</option>
+        <option value="aiLow" ${CAR_ST.roleSort === "aiLow" ? "selected" : ""}>AI 冲击 低→高</option>
+        <option value="aiHigh" ${CAR_ST.roleSort === "aiHigh" ? "selected" : ""}>AI 冲击 高→低</option>
+      </select>
+      <input type="search" id="car-q" placeholder="搜岗位/工具/技能" value="${esc(CAR_ST.roleQ)}" oninput="carSetQ(this.value)" style="flex:1;min-width:130px">
+    </div>
+  </div>
+  <div id="car-role-list" style="margin:0 16px"></div>`;
+}
+function carPathsHtml() {
+  const d = CAR_ST.data;
+  let h = `<div class="card" style="padding:12px;overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:620px">
+      <tr><th style="text-align:left;padding:6px">路径</th><th style="text-align:left;padding:6px">目标</th><th style="text-align:left;padding:6px">优先技能</th><th style="text-align:left;padding:6px">关键风险</th><th style="text-align:left;padding:6px">费用</th></tr>
+      ${d.paths.map(p => `<tr><td style="padding:6px;border-top:1px solid var(--line)"><b>${esc(p.name)}</b></td><td style="padding:6px;border-top:1px solid var(--line)">${esc(p.region)}</td><td style="padding:6px;border-top:1px solid var(--line)">${esc(p.skills)}</td><td style="padding:6px;border-top:1px solid var(--line)">${esc(p.risk)}</td><td style="padding:6px;border-top:1px solid var(--line)">${esc(p.fee)}</td></tr>`).join("")}
+    </table>
+  </div>`;
+  for (const p of d.paths) {
+    h += `<div class="card">
+      <b style="font-size:16px">${esc(p.name)}</b> <span class="pill">${esc(p.region)}</span>
+      <div style="margin-top:8px;font-size:14px">${p.tl.map(x => `<div style="margin-top:4px"><span class="pill">${esc(x.t)}</span>${esc(x.d)}</div>`).join("")}</div>
+      <div class="muted" style="font-size:13px;margin-top:8px">${esc(p.verdict)}</div>
+    </div>`;
+  }
+  h += `<h2 style="margin:18px 16px 0;font-size:16px">分国别费用测算</h2>`;
+  for (const f of d.fees) {
+    h += `<div class="card">
+      <b>${esc(f.place)}</b>
+      <div style="margin-top:6px;font-size:14px"><b>总费用</b>：${esc(f.total)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>构成</b>：${esc(f.detail)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>资金证明/签证</b>：${esc(f.visa)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>收入参考</b>：${esc(f.income)}</div>
+      <div style="margin-top:4px;font-size:13px"><b>移民确定性</b>：${esc(f.immig)}</div>
+    </div>`;
+  }
+  h += `<div class="card" style="font-size:14px;line-height:1.65">${esc(d.feeVerdict)}</div>`;
+  return h;
+}
+function carIncomeHtml() {
+  const st = carSt();
+  const rec = CAR_ST.incomeRec;
+  if (!rec || !rec.tasks) return `<div class="card muted">被动收入任务加载失败</div>`;
+  const byId = Object.fromEntries(rec.tasks.map(t => [t.id, t]));
+  const batch = st.batch.filter(id => byId[id]);
+  const done = st.incomeDone;
+  const total = Object.values(done).reduce((a, v) => a + (Number(v && v.amount) || 0), 0);
+  const doneN = Object.values(done).filter(v => v && v.done).length;
+  let h = `<div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <div><div class="muted" style="font-size:13px">已到账被动收入</div><div class="statnum">${total.toFixed(2)} 元</div></div>
+      <div><div class="muted" style="font-size:13px">已完成任务</div><div class="statnum">${doneN}</div></div>
+      <button class="btn" onclick="carIncomeRefresh()">刷新任务</button>
+    </div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)}</div>
+  </div>`;
+  if (!batch.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
+  for (const id of batch) {
+    const t = byId[id], d = done[id] || {};
+    h += `<div class="card" style="${d.done ? "opacity:.72" : ""}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="flex:1"><b style="${d.done ? "text-decoration:line-through" : ""}">${esc(t.title)}</b>
+          <div style="margin-top:4px"><span class="pill">${esc(t.period)}</span><span class="pill">${esc(t.type)}</span><span class="pill">${esc(t.cat)}</span></div>
+        </div>
+        <label style="font-size:13px;white-space:nowrap;cursor:pointer"><input type="checkbox" ${d.done ? "checked" : ""} onchange="carIncomeToggle('${t.id}',this.checked)"> 已完成</label>
+      </div>
+      <div style="margin-top:8px;font-size:13px;line-height:1.6">
+        <div><b>成品</b>：${esc(t.deliver)}</div>
+        <div><b>上传到</b>：${esc(t.upload)}</div>
+        <div><b>收益方式</b>：${esc(t.revenue)}</div>
+        <div><b>技能</b>：${esc(t.skill)}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(t.url)}','_blank','noopener')">去上传网站 ↗</button>
+        <input type="number" min="0" step="0.01" placeholder="实际收益（元）" value="${d.amount || ""}" onchange="carIncomeAmount('${t.id}',this.value)" style="width:130px">
+        ${d.done && d.at ? `<span class="muted" style="font-size:12px">完成于 ${esc(d.at)}</span>` : ""}
+      </div>
+    </div>`;
+  }
+  return h;
+}
+function carIncomeToggle(id, checked) {
+  const st = carSt(); const cur = st.incomeDone[id] || {};
+  st.incomeDone[id] = Object.assign({}, cur, { done: !!checked, at: checked ? new Date().toISOString().slice(0, 10) : "" });
+  carSave(st); paintCareer();
+}
+function carIncomeAmount(id, v) {
+  const st = carSt(); const cur = st.incomeDone[id] || {};
+  cur.amount = Number(v) || 0; st.incomeDone[id] = cur;
+  carSave(st); paintCareer();
+}
+function carIncomeRefresh() {
+  const st = carSt(), tasks = CAR_ST.incomeRec.tasks, cur = new Set(st.batch || []);
+  let idx = st.cursor % tasks.length, picked = [];
+  for (let k = 0; k < tasks.length * 2 && picked.length < 3; k++) {
+    const t = tasks[idx % tasks.length]; idx++;
+    if (cur.has(t.id) || picked.includes(t.id)) continue;
+    const d = st.incomeDone[t.id];
+    if (d && d.done) continue;
+    picked.push(t.id);
+  }
+  if (!picked.length) {
+    for (const t of tasks) {
+      const d = st.incomeDone[t.id];
+      if (!(d && d.done) && !picked.includes(t.id)) picked.push(t.id);
+      if (picked.length >= 3) break;
+    }
+  }
+  st.cursor = idx; st.batch = picked; carSave(st); paintCareer();
+}
+function carMilestones(d, st) {
+  const list = [];
+  d.milestones.forEach((m, i) => { if (m.path === "all" || m.path === st.path) list.push(Object.assign({}, m, { idx: i })); });
+  return list;
+}
+function carTrackHtml() {
+  const d = CAR_ST.data, st = carSt();
+  const p = d.paths.find(x => x.id === st.path) || d.paths[0];
+  const msList = carMilestones(d, st);
+  const doneN = msList.filter(m => (st.ms[m.idx] || {}).s === 2).length;
+  const pct = msList.length ? Math.round(doneN / msList.length * 100) : 0;
+  const next = msList.find(m => (st.ms[m.idx] || {}).s !== 2);
+  let days = null;
+  if (st.target) days = Math.ceil((new Date(st.target + "T00:00:00") - new Date(new Date().toDateString())) / 86400000);
+  let h = `<div class="card">
+    <b style="font-size:16px">目标设置</b>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center">
+      <select onchange="carSetPath(this.value)" style="flex:1;min-width:160px">${d.paths.map(x => `<option value="${x.id}" ${x.id === st.path ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
+      <input type="date" value="${esc(st.target)}" onchange="carSetTarget(this.value)">
+      <input type="number" min="1" max="60" title="每周可投入小时" value="${st.hours}" onchange="carSetHours(this.value)" style="width:80px">
+    </div>
+    <div style="margin-top:10px;font-size:14px">${days != null ? `距目标还有 <b>${days}</b> 天` : ""} · 每周投入 ${st.hours} 小时 · 当前路径：${esc(p.name)}</div>
+    ${next ? `<div style="margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:14px"><b>下一件事</b>：${esc(next.t)} · ${esc(next.d)}</div>` : `<div class="muted" style="margin-top:8px">本路径里程碑已完成</div>`}
+  </div>`;
+  h += `<div class="card">
+    <div style="display:flex;justify-content:space-between"><b>里程碑（${doneN}/${msList.length}）</b><span class="muted">${pct}%</span></div>
+    <div style="height:8px;background:var(--line);border-radius:4px;margin:8px 0 12px;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--acc)"></div></div>
+    ${msList.map(m => { const s = (st.ms[m.idx] || {}).s || 0; const lab = ["未开始", "进行中", "已完成"][s];
+      return `<div style="display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;align-items:flex-start">
+        <button class="btn ghost" style="padding:3px 8px;font-size:12px;flex:0 0 auto" onclick="carCycleMs(${m.idx})">${lab}</button>
+        <div><span class="pill">${esc(m.t)}</span>${esc(m.d)}</div>
+      </div>`; }).join("")}
+  </div>`;
+  const skills = p.skills.split(/\s*\+\s*/);
+  const skillsDone = skills.filter(s => (st.skills[st.path + ":" + s] || 0) === 2).length;
+  h += `<div class="card">
+    <b>技能清单（${skillsDone}/${skills.length} 已有）</b>
+    <div style="margin-top:8px;font-size:13px">${skills.map(s => { const v = st.skills[st.path + ":" + s] || 0; const lab = ["未开始", "在学", "已有"][v];
+      return `<div style="display:flex;gap:8px;padding:5px 0;align-items:center"><button class="btn ghost" style="padding:3px 8px;font-size:12px" onclick="carCycleSkill('${st.path}:${esc(s)}')">${lab}</button><span>${esc(s)}</span></div>`; }).join("")}</div>
+  </div>`;
+  h += `<div class="card">
+    <b>月度复盘</b>
+    <div class="muted" style="font-size:12px;margin:4px 0 8px">数据截至 ${esc(d.updated)}（${carDaysAgo(d.updated)} 天前）${st.lastReview ? ` · 上次复核 ${esc(st.lastReview)}` : ""}</div>
+    ${carDaysAgo(d.updated) > 90 ? `<div style="font-size:13px;color:var(--bad);margin-bottom:8px">数据已超过 90 天，建议复核费用与政策</div>` : ""}
+    <button class="btn ghost" style="padding:6px 12px;font-size:13px;margin-bottom:10px" onclick="carMarkReview()">标记数据已复核</button>
+    <input id="car-rw" placeholder="本月完成" style="margin-bottom:6px">
+    <input id="car-rb" placeholder="卡点" style="margin-bottom:6px">
+    <input id="car-rn" placeholder="下月只做一件事" style="margin-bottom:8px">
+    <button class="btn block" onclick="carAddReview()">保存本月复盘</button>
+    ${st.reviews.length ? `<div style="margin-top:12px">${st.reviews.map(r => `<div style="border-top:1px solid var(--line);padding:8px 0;font-size:13px"><b>${esc(r.date)}</b><div>完成：${esc(r.wins)}</div><div>卡点：${esc(r.block)}</div><div>下月：${esc(r.next)}</div></div>`).join("")}</div>` : `<div class="muted" style="font-size:13px;margin-top:8px">还没有复盘记录</div>`}
+  </div>`;
+  h += `<div class="card"><button class="btn ghost block" onclick="carExport()">导出追踪记录 JSON</button></div>`;
+  return h;
+}
+function carSetPath(v) { const st = carSt(); st.path = v; carSave(st); paintCareer(); }
+function carSetTarget(v) { const st = carSt(); st.target = v; carSave(st); paintCareer(); }
+function carSetHours(v) { const st = carSt(); st.hours = Math.max(1, Number(v) || 8); carSave(st); paintCareer(); }
+function carCycleMs(idx) { const st = carSt(); const cur = st.ms[idx] || {}; cur.s = ((cur.s || 0) + 1) % 3; st.ms[idx] = cur; carSave(st); paintCareer(); }
+function carCycleSkill(k) { const st = carSt(); st.skills[k] = ((st.skills[k] || 0) + 1) % 3; carSave(st); paintCareer(); }
+function carAddReview() {
+  const w = (document.getElementById("car-rw") || {}).value || "", b = (document.getElementById("car-rb") || {}).value || "", n = (document.getElementById("car-rn") || {}).value || "";
+  if (!w.trim() && !b.trim() && !n.trim()) return;
+  const st = carSt(); st.reviews.unshift({ date: new Date().toISOString().slice(0, 10), wins: w.trim(), block: b.trim(), next: n.trim() });
+  carSave(st); paintCareer();
+}
+function carMarkReview() { const st = carSt(); st.lastReview = new Date().toISOString().slice(0, 10); carSave(st); paintCareer(); }
+function carExport() {
+  const blob = new Blob([JSON.stringify(carSt(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "career-tracking-" + new Date().toISOString().slice(0, 10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function carVerdictHtml() {
+  const v = CAR_ST.data.verdict;
+  return `<div class="card">
+    <div class="muted" style="font-size:13px">当前最佳岗位</div>
+    <div style="font-size:20px;font-weight:600;margin-top:4px">${esc(v.role)}</div>
+    <div style="margin-top:8px;font-size:14px;line-height:1.6">${esc(v.why)}</div>
+    <div style="margin-top:8px;font-size:14px;line-height:1.6"><b>为什么不是最技术的岗位</b>：${esc(v.notTech)}</div>
+  </div>
+  <div class="card">
+    <b>被动收入双通道</b>
+    <div style="margin-top:6px;font-size:14px;line-height:1.65">${esc(v.dual.product)}</div>
+    <div style="margin-top:8px;font-size:14px;line-height:1.65">${esc(v.dual.subscription)}</div>
+  </div>
+  <div class="card">
+    <b>替代建议</b>
+    <div style="margin-top:6px;font-size:14px;line-height:1.65"><b>预算极紧</b>：${esc(v.alt.tight)}</div>
+    <div style="margin-top:6px;font-size:14px;line-height:1.65"><b>执意走美国</b>：${esc(v.alt.us)}</div>
+  </div>
+  <div class="card">
+    <b>与你简历的映射</b>
+    <div style="margin-top:6px;font-size:14px;line-height:1.65">${esc(v.resume)}</div>
+  </div>
+  <div class="card" style="border-color:var(--acc)">
+    <b>最高杠杆动作</b>
+    <div style="margin-top:6px;font-size:14px;line-height:1.65">${esc(v.action)}</div>
+  </div>`;
+}
+function paintCareer() {
+  if (!CAR_ST.data) return;
+  const body = CAR_ST.tab === "chain" ? carChainHtml() : CAR_ST.tab === "roles" ? carRolesHtml() :
+    CAR_ST.tab === "paths" ? carPathsHtml() : CAR_ST.tab === "income" ? carIncomeHtml() :
+    CAR_ST.tab === "track" ? carTrackHtml() : carVerdictHtml();
+  $("#main").innerHTML = `<div class="tabs">${CAR_TABS.map(([k, t]) => `<button class="${CAR_ST.tab === k ? "on" : ""}" onclick="carTab('${k}')">${t}</button>`).join("")}</div>${body}`;
+  if (CAR_ST.tab === "roles") carPaintRoleList();
+}
+
 // 启动：idmap 迁移（文件名英文化后旧做题进度自动换新 ID），再渲染
 (async () => { try { await migrateIds(); } catch (e) {} render(); syncOnOpen(); })();
 
