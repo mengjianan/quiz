@@ -1941,6 +1941,9 @@ function carIncomeHtml() {
   const byId = Object.fromEntries(rec.tasks.map(t => [t.id, t]));
   const batch = st.batch.filter(id => byId[id]);
   const done = st.incomeDone;
+  const doneIds = rec.tasks.filter(t => done[t.id] && done[t.id].done).map(t => t.id);
+  const shown = [...new Set([...batch, ...doneIds])];
+  shown.sort((a, b) => (done[b] && done[b].done ? 1 : 0) - (done[a] && done[a].done ? 1 : 0));
   const total = Object.values(done).reduce((a, v) => a + (Number(v && v.amount) || 0), 0);
   const doneN = Object.values(done).filter(v => v && v.done).length;
   let h = `<div class="card">
@@ -1949,11 +1952,11 @@ function carIncomeHtml() {
       <div><div class="muted" style="font-size:13px">已完成任务</div><div class="statnum">${doneN}</div></div>
       <button class="btn" onclick="carIncomeRefresh()">刷新任务（新增）</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${batch.length}/${rec.tasks.length} 个任务</div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${shown.length}/${rec.tasks.length} 个任务（含已完成 ${doneN} 个）</div>
     ${st.noMore ? `<div class="muted" style="font-size:12px;margin-top:4px">没有新的未完成任务了，已有任务全部保留。</div>` : ""}
   </div>`;
-  if (!batch.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
-  for (const id of batch) {
+  if (!shown.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
+  for (const id of shown) {
     const t = byId[id], d = done[id] || {};
     h += `<div class="card" style="${d.done ? "opacity:.72" : ""}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
