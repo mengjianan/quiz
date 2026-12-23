@@ -1781,7 +1781,7 @@ function carSt() {
     path: d.path || "p2", target: d.target || "2029-09-01", hours: d.hours || 8,
     ms: d.ms || {}, skills: d.skills || {}, reviews: d.reviews || [],
     batch: d.batch || [], cursor: Number(d.cursor) || 0, incomeDone: d.incomeDone || {},
-    lastReview: d.lastReview || ""
+    lastReview: d.lastReview || "", noMore: !!d.noMore
   };
 }
 function carSave(s) { Store.set("career_state", s); }
@@ -1947,9 +1947,10 @@ function carIncomeHtml() {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div><div class="muted" style="font-size:13px">已到账被动收入</div><div class="statnum">${total.toFixed(2)} 元</div></div>
       <div><div class="muted" style="font-size:13px">已完成任务</div><div class="statnum">${doneN}</div></div>
-      <button class="btn" onclick="carIncomeRefresh()">刷新任务</button>
+      <button class="btn" onclick="carIncomeRefresh()">刷新任务（新增）</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)}</div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${batch.length}/${rec.tasks.length} 个任务</div>
+    ${st.noMore ? `<div class="muted" style="font-size:12px;margin-top:4px">没有新的未完成任务了，已有任务全部保留。</div>` : ""}
   </div>`;
   if (!batch.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
   for (const id of batch) {
@@ -1996,14 +1997,10 @@ function carIncomeRefresh() {
     if (d && d.done) continue;
     picked.push(t.id);
   }
-  if (!picked.length) {
-    for (const t of tasks) {
-      const d = st.incomeDone[t.id];
-      if (!(d && d.done) && !picked.includes(t.id)) picked.push(t.id);
-      if (picked.length >= 3) break;
-    }
-  }
-  st.cursor = idx; st.batch = picked; carSave(st); paintCareer();
+  st.cursor = idx;
+  if (picked.length) st.batch = (st.batch || []).concat(picked);
+  st.noMore = !picked.length;
+  carSave(st); paintCareer();
 }
 function carMilestones(d, st) {
   const list = [];
