@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-18",
+  "updated": "2026-12-23",
   "note": "日期按历年规律预估（est=true 即预估），一切以官方公告为准；直接编辑本文件即可调整/增删考试",
   "exams": [
     {
@@ -68,6 +68,204 @@
       "reg_text": "2027年6月（预估）",
       "reg_url": "https://www.moj.gov.cn/",
       "site_url": "https://www.moj.gov.cn/"
+    },
+    {
+      "id": "ielts2027",
+      "name": "2027 雅思 IELTS",
+      "group": "出国 · 英语",
+      "exam_iso": "2027-01-09",
+      "exam_text": "全年多次机考（1月场次预估）",
+      "est": true,
+      "reg_text": "全年开放，建议提前 1-2 个月",
+      "reg_url": "https://ielts.neea.cn/",
+      "site_url": "https://ielts.neea.cn/"
+    },
+    {
+      "id": "toefl2027",
+      "name": "2027 托福 TOEFL iBT",
+      "group": "出国 · 英语",
+      "exam_iso": "2027-01-09",
+      "exam_text": "全年多次考试（1月场次预估）",
+      "est": true,
+      "reg_text": "全年开放，建议提前报名",
+      "reg_url": "https://toefl.neea.cn/",
+      "site_url": "https://www.ets.org/toefl"
+    },
+    {
+      "id": "gre2027",
+      "name": "2027 GRE 考试",
+      "group": "出国 · 英语",
+      "exam_iso": "2027-01-09",
+      "exam_text": "全年多次机考（1月场次预估）",
+      "est": true,
+      "reg_text": "全年开放，建议提前报名",
+      "reg_url": "https://gre.neea.cn/",
+      "site_url": "https://www.ets.org/gre"
+    },
+    {
+      "id": "toeic2027",
+      "name": "2027 托业 TOEIC",
+      "group": "出国 · 英语（职场）",
+      "exam_iso": "2027-01-17",
+      "exam_text": "每月一场（1月场次预估）",
+      "est": true,
+      "reg_text": "考前 1-2 个月（预估）",
+      "reg_url": "https://toeic.neea.cn/",
+      "site_url": "https://www.ets.org/toeic"
+    },
+    {
+      "id": "duolingo2027",
+      "name": "多邻国英语测试 DET",
+      "group": "出国 · 英语",
+      "exam_iso": "2027-01-09",
+      "exam_text": "线上随约随考（预估场次）",
+      "est": true,
+      "reg_text": "全年开放，随约随考",
+      "reg_url": "https://englishtest.duolingo.com/",
+      "site_url": "https://englishtest.duolingo.com/"
+    },
+    {
+      "id": "jlpt2027",
+      "name": "2027 日语能力考 JLPT（7月）",
+      "group": "出国 · 日语",
+      "exam_iso": "2027-07-04",
+      "exam_text": "2027年7月第一个周日（预估）",
+      "est": true,
+      "reg_text": "2027年3-4月（预估）",
+      "reg_url": "https://jlpt.neea.edu.cn/",
+      "site_url": "https://www.jlpt.jp/"
+    },
+    {
+      "id": "jtest2027",
+      "name": "2027 J.TEST 实用日语检定",
+      "group": "出国 · 日语",
+      "exam_iso": "2027-01-10",
+      "exam_text": "每年 6 次（1月场预估）",
+      "est": true,
+      "reg_text": "考前约 1 个月（预估）",
+      "reg_url": "http://www.j-test.com/",
+      "site_url": "http://www.j-test.com/"
+    },
+    {
+      "id": "topik2027",
+      "name": "2027 韩语 TOPIK",
+      "group": "出国 · 韩语",
+      "exam_iso": "2027-04-11",
+      "exam_text": "2027年4月（预估）",
+      "est": true,
+      "reg_text": "2027年1-2月（预估）",
+      "reg_url": "https://topik.neea.cn/",
+      "site_url": "https://www.topik.go.kr/"
+    },
+    {
+      "id": "catti2027",
+      "name": "2027 CATTI 翻译资格（英/日/韩）",
+      "group": "翻译 · 英/日/韩",
+      "exam_iso": "2027-06-19",
+      "exam_text": "2027年6月中旬（预估）",
+      "est": true,
+      "reg_text": "2027年4月（预估）",
+      "reg_url": "https://www.cpta.com.cn/",
+      "site_url": "https://www.catticenter.com/"
+    },
+    {
+      "id": "ctc2027",
+      "name": "2027 国际中文教师证书 CTCSOL",
+      "group": "出国 · 中文教学",
+      "exam_iso": "2027-04-18",
+      "exam_text": "2027年4月笔试（预估）",
+      "est": true,
+      "reg_text": "2027年2-3月（预估）",
+      "reg_url": "https://www.chineseteacher.org.cn/",
+      "site_url": "https://www.chineseteacher.org.cn/"
+    },
+    {
+      "id": "pmp2027",
+      "name": "2027 PMP 项目管理认证",
+      "group": "职业 · 项目管理",
+      "exam_iso": "2027-03-13",
+      "exam_text": "2027年3月（预估）",
+      "est": true,
+      "reg_text": "2027年1-2月（预估）",
+      "reg_url": "https://www.chinapmp.cn/",
+      "site_url": "https://www.pmi.org/"
+    },
+    {
+      "id": "shengkao2027",
+      "name": "2027 省考联考",
+      "group": "公务员 · 行测/申论",
+      "exam_iso": "2027-03-20",
+      "exam_text": "2027年3月（预估）",
+      "est": true,
+      "reg_text": "2027年1-2月（预估，各省不同）",
+      "reg_url": "https://www.scs.gov.cn/",
+      "site_url": "https://www.scs.gov.cn/"
+    },
+    {
+      "id": "shiye2027",
+      "name": "2027 事业单位联考",
+      "group": "事业单位 · 行测/申论",
+      "exam_iso": "2027-05-22",
+      "exam_text": "2027年5月（预估）",
+      "est": true,
+      "reg_text": "2027年3-4月（预估，各省不同）",
+      "reg_url": "https://www.mohrss.gov.cn/",
+      "site_url": "https://www.mohrss.gov.cn/"
+    },
+    {
+      "id": "pl300",
+      "name": "微软 PL-300 Power BI 数据分析师",
+      "group": "技术 · 数据分析",
+      "exam_iso": "2027-01-23",
+      "exam_text": "随约随考（Pearson VUE）",
+      "est": true,
+      "reg_text": "全年开放，随约随考",
+      "reg_url": "https://learn.microsoft.com/credentials/certifications/power-bi-data-analyst-associate/",
+      "site_url": "https://learn.microsoft.com/credentials/certifications/power-bi-data-analyst-associate/"
+    },
+    {
+      "id": "awsai",
+      "name": "AWS Certified AI Practitioner",
+      "group": "技术 · 云计算/AI",
+      "exam_iso": "2027-01-23",
+      "exam_text": "随约随考（Pearson VUE）",
+      "est": true,
+      "reg_text": "全年开放，随约随考",
+      "reg_url": "https://aws.amazon.com/certification/certified-ai-practitioner/",
+      "site_url": "https://aws.amazon.com/certification/"
+    },
+    {
+      "id": "hciaai",
+      "name": "华为 HCIA-AI 认证",
+      "group": "技术 · 云计算/AI",
+      "exam_iso": "2027-01-30",
+      "exam_text": "随约随考（Pearson VUE）",
+      "est": true,
+      "reg_text": "全年开放，随约随考",
+      "reg_url": "https://e.huawei.com/cn/talent/certification",
+      "site_url": "https://e.huawei.com/cn/talent"
+    },
+    {
+      "id": "pcap",
+      "name": "Python PCAP 认证",
+      "group": "技术 · 编程",
+      "exam_iso": "2027-01-23",
+      "exam_text": "随约随考（Pearson VUE）",
+      "est": true,
+      "reg_text": "全年开放，随约随考",
+      "reg_url": "https://pythoninstitute.org/pcap",
+      "site_url": "https://pythoninstitute.org/"
+    },
+    {
+      "id": "econ2027",
+      "name": "2027 中级经济师",
+      "group": "职称 · 经济",
+      "exam_iso": "2027-11-06",
+      "exam_text": "2027年11月上旬（预估）",
+      "est": true,
+      "reg_text": "2027年7-8月（预估）",
+      "reg_url": "https://www.cpta.com.cn/",
+      "site_url": "https://www.cpta.com.cn/"
     }
   ]
 }
