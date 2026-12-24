@@ -1773,7 +1773,7 @@ async function exams() {
 }
 // ================= 职业底层架构 =================
 const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "", remoteMsg: "", remoteBusy: false };
-const CAR_TABS = [["chain", "交付链"], ["roles", "岗位筛选"], ["paths", "路径与费用"], ["income", "被动收入"], ["track", "行动追踪"], ["verdict", "结论"]];
+const CAR_TABS = [["chain", "交付链"], ["roles", "岗位筛选"], ["paths", "路径与费用"], ["income", "被动收入"], ["sites", "需求网站"], ["track", "行动追踪"], ["verdict", "结论"]];
 const CAR_AI_RANK = { "低": 1, "中": 2, "高": 3 };
 function carSt() {
   const d = Store.get("career_state", {}) || {};
@@ -1980,7 +1980,6 @@ function carIncomeHtml() {
       </div>
     </div>`;
   }
-  h += carSitesHtml();
   return h;
 }
 function carIncomeToggle(id, checked) {
@@ -2196,6 +2195,7 @@ function paintCareer() {
   if (!CAR_ST.data) return;
   const body = CAR_ST.tab === "chain" ? carChainHtml() : CAR_ST.tab === "roles" ? carRolesHtml() :
     CAR_ST.tab === "paths" ? carPathsHtml() : CAR_ST.tab === "income" ? carIncomeHtml() :
+    CAR_ST.tab === "sites" ? carSitesHtml() :
     CAR_ST.tab === "track" ? carTrackHtml() : carVerdictHtml();
   $("#main").innerHTML = `<div class="tabs">${CAR_TABS.map(([k, t]) => `<button class="${CAR_ST.tab === k ? "on" : ""}" onclick="carTab('${k}')">${t}</button>`).join("")}</div>${body}`;
   if (CAR_ST.tab === "roles") carPaintRoleList();
