@@ -1978,13 +1978,14 @@ function carIncomeHtml() {
         <label style="font-size:13px;white-space:nowrap;cursor:pointer"><input type="checkbox" ${d.done ? "checked" : ""} onchange="carIncomeToggle('${t.id}',this.checked)"> 已完成</label>
       </div>
       <div style="margin-top:8px;font-size:13px;line-height:1.6">
-        <div><b>成品</b>：${esc(t.deliver)}</div>
-        <div><b>上传到</b>：${esc(t.upload)}</div>
+        <div><b>痛点</b>：${esc(t.pain || "")}</div>
+        <div><b>交付成品</b>：${esc(t.deliver)}</div>
+        <div><b>上传平台</b>：${esc(t.upload)}</div>
         <div><b>收益方式</b>：${esc(t.revenue)}</div>
-        <div><b>技能</b>：${esc(t.skill)}</div>
+        <div><b>需要技能</b>：${esc(t.skill)}</div>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
-        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(t.url)}','_blank','noopener')">去上传网站 ↗</button>
+        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(t.url)}','_blank','noopener')">去平台 ↗</button>
         <input type="number" min="0" step="0.01" placeholder="实际收益（元）" value="${d.amount || ""}" onchange="carIncomeAmount('${t.id}',this.value)" style="width:130px">
         ${d.done && d.at ? `<span class="muted" style="font-size:12px">完成于 ${esc(d.at)}</span>` : ""}
       </div>
