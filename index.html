@@ -1781,7 +1781,7 @@ function carSt() {
     path: d.path || "p2", target: d.target || "2029-09-01", hours: d.hours || 8,
     ms: d.ms || {}, skills: d.skills || {}, reviews: d.reviews || [],
     batch: d.batch || [], cursor: Number(d.cursor) || 0, incomeDone: d.incomeDone || {},
-    lastReview: d.lastReview || "", noMore: !!d.noMore
+    lastReview: d.lastReview || "", noMore: !!d.noMore, batchMigrated: !!d.batchMigrated
   };
 }
 function carSave(s) { Store.set("career_state", s); }
@@ -1803,9 +1803,20 @@ function careerPage() {
   ]).then(([d, inc]) => {
     CAR_ST.data = d; CAR_ST.incomeRec = inc;
     const st = carSt();
-    if (!st.batch.length && inc && inc.tasks) {
-      st.batch = inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 3).map(t => t.id);
-      carSave(st);
+    if (inc && inc.tasks) {
+      const valid = new Set(inc.tasks.map(t => t.id));
+      const cur = (st.batch || []).filter(id => valid.has(id));
+      if (inc && inc.tasks) {
+        const valid = new Set(inc.tasks.map(t => t.id));
+        const cur = (st.batch || []).filter(id => valid.has(id));
+        if (!cur.length || !st.batchMigrated) {
+          const init = inc.tasks.filter(t => t.init && valid.has(t.id)).map(t => t.id);
+          st.batch = init.length ? init : inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 26).map(t => t.id);
+          st.noMore = false;
+          st.batchMigrated = true;
+          carSave(st);
+        }
+      }
     }
     if (state.view === "career") paintCareer();
   }).catch(e => {
@@ -1943,7 +1954,8 @@ function carIncomeHtml() {
   const done = st.incomeDone;
   const doneIds = rec.tasks.filter(t => done[t.id] && done[t.id].done).map(t => t.id);
   const shown = [...new Set([...batch, ...doneIds])];
-  shown.sort((a, b) => (done[b] && done[b].done ? 1 : 0) - (done[a] && done[a].done ? 1 : 0));
+  const taskDays = t => { const m = String((t && t.period) || "").match(/\d+/); return m ? Number(m[0]) : 9999; };
+  shown.sort((a, b) => taskDays(byId[a]) - taskDays(byId[b]));
   const total = Object.values(done).reduce((a, v) => a + (Number(v && v.amount) || 0), 0);
   const doneN = Object.values(done).filter(v => v && v.done).length;
   let h = `<div class="card">
@@ -1992,16 +2004,16 @@ function carIncomeAmount(id, v) {
 }
 function carIncomeRefresh() {
   const st = carSt(), tasks = CAR_ST.incomeRec.tasks, cur = new Set(st.batch || []);
-  let idx = st.cursor % tasks.length, picked = [];
-  for (let k = 0; k < tasks.length * 2 && picked.length < 3; k++) {
-    const t = tasks[idx % tasks.length]; idx++;
+  const idx = st.cursor % tasks.length, picked = [];
+  for (let k = 0; k < tasks.length && picked.length < 3; k++) {
+    const t = tasks[(idx + k) % tasks.length];
     if (cur.has(t.id) || picked.includes(t.id)) continue;
     const d = st.incomeDone[t.id];
     if (d && d.done) continue;
     picked.push(t.id);
   }
-  st.cursor = idx;
   if (picked.length) st.batch = (st.batch || []).concat(picked);
+  st.cursor = idx + picked.length;
   st.noMore = !picked.length;
   carSave(st); paintCareer();
 }
