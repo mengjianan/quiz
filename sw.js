@@ -1,4 +1,4 @@
-const V = "sw-v38";
+const V = "sw-v39";
 const CORE = ["./", "index.html", "manifest.json", "icon-hamster.svg", "favicon.svg",
   "icon-hamster-192.png", "icon-hamster-512.png", "apple-touch-icon.png",
   "vendor/katex/katex.min.js", "vendor/katex/katex.min.css"];

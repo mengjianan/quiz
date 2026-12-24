@@ -1,0 +1,406 @@
+{
+  "updated": "2026-12-24",
+  "note": "找有需求的网站 → 看真实需求 → 按需求编排交付任务；平台入口以实际开放为准",
+  "sites": [
+    {
+      "id": "s01",
+      "name": "猪八戒网",
+      "url": "https://www.zhubajie.com/",
+      "type": "综合外包",
+      "how": "注册服务商 → 逛「需求大厅」→ 筛选软件开发/文案/设计/视频 → 看雇主预算直接投标报价",
+      "revenue": "按单结算，中标后平台托管付款",
+      "task": "每周挑 3 条预算合适的开放需求，写 1 页方案 + 报价投标",
+      "skill": "文案提案 + 专业交付"
+    },
+    {
+      "id": "s02",
+      "name": "一品威客",
+      "url": "https://www.epwk.com/",
+      "type": "综合外包",
+      "how": "注册服务商 → 任务大厅按类目筛选 → 报名投标；适合小额快单",
+      "revenue": "按单结算，个人也能接小单",
+      "task": "找「PPT 制作 / 文案 / 设计」类小额需求，先接 1 单攒评价",
+      "skill": "快速交付"
+    },
+    {
+      "id": "s03",
+      "name": "时间财富网",
+      "url": "https://www.680.com/",
+      "type": "综合外包",
+      "how": "注册会员 → 任务大厅投标 → 中标交付",
+      "revenue": "按单结算",
+      "task": "筛选预算 500 元内的快单，报 3 个价试水",
+      "skill": "基础设计 / 文案"
+    },
+    {
+      "id": "s04",
+      "name": "开源众包",
+      "url": "https://zb.oschina.net/",
+      "type": "技术外包",
+      "how": "注册开发者 → 浏览外包项目 → 提交方案和报价",
+      "revenue": "按里程碑付款，项目 1000–50000 元",
+      "task": "挑 2 个「小程序 / 数据采集 / 管理系统」需求，评估后投标",
+      "skill": "编程 + 方案文档"
+    },
+    {
+      "id": "s05",
+      "name": "解放号",
+      "url": "https://www.jfh.com/",
+      "type": "技术外包",
+      "how": "注册供应商 → 浏览需求与招标 → 投递方案",
+      "revenue": "政企项目，金额偏大",
+      "task": "关注 3 个小型软件开发需求，判断是否需要企业资质",
+      "skill": "方案撰写 + 资质了解"
+    },
+    {
+      "id": "s06",
+      "name": "码市",
+      "url": "https://www.codemart.com/",
+      "type": "技术外包",
+      "how": "注册开发者 → 项目广场 → 竞标",
+      "revenue": "按项目结算",
+      "task": "找 1 个 Web/小程序类需求投标，练写需求拆解文档",
+      "skill": "全栈开发"
+    },
+    {
+      "id": "s07",
+      "name": "Upwork",
+      "url": "https://www.upwork.com/",
+      "type": "海外接单",
+      "how": "完成英文资料 → 搜「RPA / Python / data cleaning / AI」→ 对合适项目写 Cover Letter 投标",
+      "revenue": "时薪 $10–50，按项目结算",
+      "task": "第一周投 10 个低竞争项目，争取首单",
+      "skill": "英语 + 专业能力"
+    },
+    {
+      "id": "s08",
+      "name": "Fiverr",
+      "url": "https://www.fiverr.com/",
+      "type": "海外接单",
+      "how": "创建 Gig（如 Python data cleaning / RPA bot / AI content）→ 主动回复买家请求",
+      "revenue": "$20–200/单",
+      "task": "上架 2 个 Gig + 做 3 张图封面，设置 3 档套餐",
+      "skill": "英语 + 服务包装"
+    },
+    {
+      "id": "s09",
+      "name": "Freelancer",
+      "url": "https://www.freelancer.com/",
+      "type": "海外需求大厅",
+      "how": "建立档案 → 搜索项目 → 提交报价；适合小单快速积累评价",
+      "revenue": "$10–200/单",
+      "task": "每天投 3 个匹配项目，连续 7 天",
+      "skill": "英语 + 专业能力"
+    },
+    {
+      "id": "s10",
+      "name": "Toptal",
+      "url": "https://www.toptal.com/",
+      "type": "海外接单",
+      "how": "申请筛选 → 通过后进人才池，客户邀约制",
+      "revenue": "时薪 $40–100+",
+      "task": "先准备好作品集和英文简历，评估是否值得申请",
+      "skill": "高级开发 + 英语"
+    },
+    {
+      "id": "s11",
+      "name": "猿急送",
+      "url": "https://www.yuanjisong.com/",
+      "type": "技术外包",
+      "how": "实名认证 → 浏览项目 → 电话沟通 → 接单",
+      "revenue": "按项目/天结算",
+      "task": "完善技能标签，收藏 5 个报价合适的项目",
+      "skill": "开发"
+    },
+    {
+      "id": "s12",
+      "name": "程序员客栈",
+      "url": "https://www.proginn.com/",
+      "type": "技术外包",
+      "how": "申请入驻 → 简历审核 → 接需求",
+      "revenue": "按日 300–1500 元",
+      "task": "提交入驻申请并写清擅长的项目方向",
+      "skill": "开发 + 远程协作"
+    },
+    {
+      "id": "s13",
+      "name": "V2EX 外包区",
+      "url": "https://www.v2ex.com/go/outsourcing",
+      "type": "技术外包",
+      "how": "注册 → 逛「酷工作/外包」节点 → 私信发帖人",
+      "revenue": "直接议价，无平台抽成",
+      "task": "关注一周，主动私信 3 个合适帖子",
+      "skill": "技术 + 沟通"
+    },
+    {
+      "id": "s14",
+      "name": "淘宝服务市场",
+      "url": "https://fuwu.taobao.com/",
+      "type": "个人/商家需求",
+      "how": "入驻服务商（个人可先挂闲鱼）→ 帮商家做详情页/修图/客服机器人",
+      "revenue": "按单/按月收费",
+      "task": "发布 1 个「店铺详情页设计」商品并做 3 张案例图",
+      "skill": "电商设计 / 运营"
+    },
+    {
+      "id": "s15",
+      "name": "Guru",
+      "url": "https://www.guru.com/",
+      "type": "海外接单",
+      "how": "注册 → 搜任务 → 报价；项目量大、门槛低",
+      "revenue": "$10–100/单",
+      "task": "完成档案并投标 5 个任务",
+      "skill": "英语 + 交付能力"
+    },
+    {
+      "id": "s16",
+      "name": "PeoplePerHour",
+      "url": "https://www.peopleperhour.com/",
+      "type": "海外接单",
+      "how": "注册 → 发布 Hourlie（固定价服务）→ 回复需求",
+      "revenue": "£20–200/单",
+      "task": "发布 3 个固定价 Hourlie 服务",
+      "skill": "英语 + 服务描述"
+    },
+    {
+      "id": "s17",
+      "name": "闲鱼（服务类目）",
+      "url": "https://www.goofish.com/",
+      "type": "个人/商家需求",
+      "how": "发布「XX 代做」商品 → 买家直接拍；要写清交付物和价格，配案例图",
+      "revenue": "10–2000 元/单",
+      "task": "上架 3 个明确交付的链接（含价格、交付周期、案例）",
+      "skill": "任何可交付技能"
+    },
+    {
+      "id": "s18",
+      "name": "知识星球（需求对接）",
+      "url": "https://www.zsxq.com/",
+      "type": "内容/自媒体",
+      "how": "加入行业星球 → 看「需求/合作」帖子 → 私信对接",
+      "revenue": "直接议价",
+      "task": "加入 2 个行业星球，回复 3 个需求帖",
+      "skill": "行业理解"
+    },
+    {
+      "id": "s19",
+      "name": "小红书（需求搜索）",
+      "url": "https://www.xiaohongshu.com/",
+      "type": "个人/商家需求",
+      "how": "搜「求推荐/求代做/怎么做」→ 评论区留案例 → 私信接单",
+      "revenue": "按单议价",
+      "task": "搜「PPT 代做」「简历优化」「Excel 模板」等词，每天回复 5 条求助",
+      "skill": "内容 + 服务"
+    },
+    {
+      "id": "s20",
+      "name": "知乎（问题即需求）",
+      "url": "https://www.zhihu.com/",
+      "type": "内容/自媒体",
+      "how": "关注相关问题 → 写专业回答 → 挂服务入口",
+      "revenue": "咨询/引流接单",
+      "task": "挑 3 个高浏览问题写回答并留下服务说明",
+      "skill": "写作 + 专业"
+    },
+    {
+      "id": "s21",
+      "name": "百度知道/贴吧",
+      "url": "https://zhidao.baidu.com/",
+      "type": "个人/商家需求",
+      "how": "回答「怎么批量处理 Excel」「哪里能做 RPA」类问题 → 私信",
+      "revenue": "小额接单",
+      "task": "每天回答 3 条相关求助",
+      "skill": "耐心 + 基础技能"
+    },
+    {
+      "id": "s22",
+      "name": "豆瓣小组（副业/兼职）",
+      "url": "https://www.douban.com/group/",
+      "type": "个人/商家需求",
+      "how": "加入副业/自由职业小组 → 看「求合作/求帮助」→ 私信",
+      "revenue": "按单议价",
+      "task": "加入 3 个小组，发 1 条自我介绍帖",
+      "skill": "沟通"
+    },
+    {
+      "id": "s23",
+      "name": "Boss 直聘（项目制）",
+      "url": "https://www.zhipin.com/",
+      "type": "企业需求",
+      "how": "搜「兼职/外包/RPA 驻场」→ 和 HR/老板聊 → 接临时项目",
+      "revenue": "按项目/按月",
+      "task": "开放简历，搜 5 个兼职岗位打招呼",
+      "skill": "简历 + 沟通"
+    },
+    {
+      "id": "s24",
+      "name": "领英（AI 自动化咨询）",
+      "url": "https://www.linkedin.com/",
+      "type": "海外接单",
+      "how": "更新英文简介 → 关注 automation 话题 → 私信小老板",
+      "revenue": "$50–500/项目",
+      "task": "发 3 条 work 案例帖，加 20 个小企业主",
+      "skill": "英语 + 案例包装"
+    },
+    {
+      "id": "s25",
+      "name": "微博超话/企业号私信",
+      "url": "https://weibo.com/",
+      "type": "个人/商家需求",
+      "how": "关注本地商家 → 私信说明能帮做什么（如自动回复、表格）",
+      "revenue": "按单议价",
+      "task": "找 20 个本地商家发自我介绍私信",
+      "skill": "沟通话术"
+    },
+    {
+      "id": "s26",
+      "name": "GitHub Issues / Discussions",
+      "url": "https://github.com/",
+      "type": "开源/技术社区",
+      "how": "找标了「good first issue」「help wanted」或有人求功能的仓库 → 提 PR 或留言报价",
+      "revenue": "打赏/赞助/付费开发",
+      "task": "挑 1 个仓库提 1 个小 PR 或询价",
+      "skill": "编程 + 英文"
+    },
+    {
+      "id": "s27",
+      "name": "Kaggle Competition",
+      "url": "https://www.kaggle.com/competitions",
+      "type": "数据竞赛",
+      "how": "注册 → 选 1 个入门赛 → 交 baseline 作品",
+      "revenue": "奖金池 $500–10000+",
+      "task": "跑通 1 个入门竞赛的 baseline 并提交",
+      "skill": "数据分析"
+    },
+    {
+      "id": "s28",
+      "name": "阿里天池",
+      "url": "https://tianchi.aliyun.com/",
+      "type": "数据竞赛",
+      "how": "注册 → 报名比赛 → 提交结果",
+      "revenue": "奖金 1 万–50 万元",
+      "task": "报名 1 个正在进行的比赛，提交首次结果",
+      "skill": "机器学习/数据分析"
+    },
+    {
+      "id": "s29",
+      "name": "和鲸 Heywhale",
+      "url": "https://www.heywhale.com/",
+      "type": "数据竞赛",
+      "how": "注册 → 竞赛广场 → 组队/个人参赛",
+      "revenue": "奖金 + 作品展示",
+      "task": "报名 1 个入门赛，跑通示例代码",
+      "skill": "Python 数据分析"
+    },
+    {
+      "id": "s30",
+      "name": "DataCastle",
+      "url": "https://www.datafountain.cn/",
+      "type": "数据竞赛",
+      "how": "注册 → 赛事中心 → 提交作品",
+      "revenue": "奖金",
+      "task": "挑 1 个低门槛赛题，提交初版",
+      "skill": "数据建模"
+    },
+    {
+      "id": "s31",
+      "name": "Codeforces",
+      "url": "https://codeforces.com/",
+      "type": "算法竞赛",
+      "how": "注册 → 打 Div.2/Div.3 比赛 → 保持 rating",
+      "revenue": "比赛奖金 + 简历价值",
+      "task": "每周打 1 场 Div.3，记录错题",
+      "skill": "算法"
+    },
+    {
+      "id": "s32",
+      "name": "LeetCode 周赛",
+      "url": "https://leetcode.cn/contest/",
+      "type": "算法竞赛",
+      "how": "注册 → 每周日周赛 → 保持排名",
+      "revenue": "排名奖励/面经价值",
+      "task": "参加 1 场周赛并复盘",
+      "skill": "算法"
+    },
+    {
+      "id": "s33",
+      "name": "Gitee 开源任务",
+      "url": "https://gitee.com/",
+      "type": "开源/技术社区",
+      "how": "逛 Gitee 开源项目 → 找 issue 中「求实现/欢迎 PR」→ 提 PR",
+      "revenue": "赞助 + 技术影响力",
+      "task": "选 1 个开源项目提 1 个简单 PR",
+      "skill": "编程 + Git"
+    },
+    {
+      "id": "s34",
+      "name": "掘金（技术需求/约稿）",
+      "url": "https://juejin.cn/",
+      "type": "内容/自媒体",
+      "how": "注册创作者 → 看「征文活动」→ 投稿赚奖池/稿费",
+      "revenue": "征文奖池 100–3000 元",
+      "task": "参加 1 期征文活动，投 2 篇原创",
+      "skill": "写作 + 技术"
+    },
+    {
+      "id": "s35",
+      "name": "CSDN 付费专栏/下载资源",
+      "url": "https://www.csdn.net/",
+      "type": "内容/自媒体",
+      "how": "上传原创资源（源码/文档）设下载积分/付费 → 专栏付费阅读",
+      "revenue": "资源下载 + 专栏分成",
+      "task": "上传 3 份原创资源并写 1 篇使用说明",
+      "skill": "技术整理"
+    },
+    {
+      "id": "s36",
+      "name": "知乎盐选（约稿）",
+      "url": "https://www.zhihu.com/creator",
+      "type": "内容/自媒体",
+      "how": "创作中心投稿 → 通过后按阅读分成",
+      "revenue": "500–3000 元/篇或分成",
+      "task": "写 1 篇 5000 字行业故事，投第一次稿",
+      "skill": "非虚构写作"
+    },
+    {
+      "id": "s37",
+      "name": "得到电子书/音频约稿",
+      "url": "https://www.dedao.cn/",
+      "type": "内容/自媒体",
+      "how": "整理作品 → 邮件投递选题 → 谈稿酬",
+      "revenue": "按稿费/分成",
+      "task": "整理 1 个选题提案，投 3 家出版/平台",
+      "skill": "专业写作"
+    },
+    {
+      "id": "s38",
+      "name": "腾讯问卷/问卷星（付费调研）",
+      "url": "https://www.wjx.cn/",
+      "type": "众包任务",
+      "how": "注册 → 入驻「互助/调研」→ 按要求完成调研",
+      "revenue": "单份 2–20 元",
+      "task": "完成 5 份问卷并记录账号",
+      "skill": "认真填写"
+    },
+    {
+      "id": "s39",
+      "name": "众包数据标注（百度众测）",
+      "url": "https://test.baidu.com/",
+      "type": "众包任务",
+      "how": "注册 → 做评测/标注任务 → 按件计费",
+      "revenue": "每件 0.1–5 元",
+      "task": "注册并完成新手任务，测 1 小时收入",
+      "skill": "细心"
+    },
+    {
+      "id": "s40",
+      "name": "阿里众包/京东众智",
+      "url": "https://www.jd.com/",
+      "type": "众包任务",
+      "how": "按平台入口报名 → 接任务 → 按件结算",
+      "revenue": "每单 1–50 元",
+      "task": "注册并做 1 个入门任务",
+      "skill": "细心"
+    }
+  ]
+}

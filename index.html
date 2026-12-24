@@ -1781,7 +1781,8 @@ function carSt() {
     path: d.path || "p2", target: d.target || "2029-09-01", hours: d.hours || 8,
     ms: d.ms || {}, skills: d.skills || {}, reviews: d.reviews || [],
     batch: d.batch || [], cursor: Number(d.cursor) || 0, incomeDone: d.incomeDone || {},
-    lastReview: d.lastReview || "", noMore: !!d.noMore, batchMigrated: !!d.batchMigrated
+    lastReview: d.lastReview || "", noMore: !!d.noMore, batchMigrated: !!d.batchMigrated,
+    customTasks: d.customTasks || [], visitedSites: d.visitedSites || {}
   };
 }
 function carSave(s) { Store.set("career_state", s); }
@@ -1799,23 +1800,20 @@ function careerPage() {
   $("#main").innerHTML = `<div class="card muted">正在加载职业底层架构…</div>`;
   Promise.all([
     fetch("data/career.json").then(r => r.json()),
-    fetch("data/career_income.json").then(r => r.json()).catch(() => null)
-  ]).then(([d, inc]) => {
-    CAR_ST.data = d; CAR_ST.incomeRec = inc;
+    fetch("data/career_income.json").then(r => r.json()).catch(() => null),
+    fetch("data/career_sites.json").then(r => r.json()).catch(() => null)
+  ]).then(([d, inc, sites]) => {
+    CAR_ST.data = d; CAR_ST.incomeRec = inc; CAR_ST.sitesRec = sites;
     const st = carSt();
     if (inc && inc.tasks) {
       const valid = new Set(inc.tasks.map(t => t.id));
       const cur = (st.batch || []).filter(id => valid.has(id));
-      if (inc && inc.tasks) {
-        const valid = new Set(inc.tasks.map(t => t.id));
-        const cur = (st.batch || []).filter(id => valid.has(id));
-        if (!cur.length || !st.batchMigrated) {
-          const init = inc.tasks.filter(t => t.init && valid.has(t.id)).map(t => t.id);
-          st.batch = init.length ? init : inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 26).map(t => t.id);
-          st.noMore = false;
-          st.batchMigrated = true;
-          carSave(st);
-        }
+      if (!cur.length || !st.batchMigrated) {
+        const init = inc.tasks.filter(t => t.init && valid.has(t.id)).map(t => t.id);
+        st.batch = init.length ? init : inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 26).map(t => t.id);
+        st.noMore = false;
+        st.batchMigrated = true;
+        carSave(st);
       }
     }
     if (state.view === "career") paintCareer();
@@ -1949,11 +1947,14 @@ function carIncomeHtml() {
   const st = carSt();
   const rec = CAR_ST.incomeRec;
   if (!rec || !rec.tasks) return `<div class="card muted">被动收入任务加载失败</div>`;
-  const byId = Object.fromEntries(rec.tasks.map(t => [t.id, t]));
+  const custom = st.customTasks || [];
+  const allTasks = rec.tasks.concat(custom);
+  const byId = Object.fromEntries(allTasks.map(t => [t.id, t]));
   const batch = st.batch.filter(id => byId[id]);
   const done = st.incomeDone;
-  const doneIds = rec.tasks.filter(t => done[t.id] && done[t.id].done).map(t => t.id);
-  const shown = [...new Set([...batch, ...doneIds])];
+  const doneIds = allTasks.filter(t => done[t.id] && done[t.id].done).map(t => t.id);
+  const customIds = custom.map(t => t.id);
+  const shown = [...new Set([...batch, ...doneIds, ...customIds])];
   const taskDays = t => { const m = String((t && t.period) || "").match(/\d+/); return m ? Number(m[0]) : 9999; };
   shown.sort((a, b) => taskDays(byId[a]) - taskDays(byId[b]));
   const total = Object.values(done).reduce((a, v) => a + (Number(v && v.amount) || 0), 0);
@@ -1964,7 +1965,7 @@ function carIncomeHtml() {
       <div><div class="muted" style="font-size:13px">已完成任务</div><div class="statnum">${doneN}</div></div>
       <button class="btn" onclick="carIncomeRefresh()">刷新任务（新增）</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${shown.length}/${rec.tasks.length} 个任务（含已完成 ${doneN} 个）</div>
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${shown.length}/${allTasks.length} 个任务（含已完成 ${doneN} 个${custom.length ? `、自建 ${custom.length} 个` : ""}）</div>
     ${st.noMore ? `<div class="muted" style="font-size:12px;margin-top:4px">没有新的未完成任务了，已有任务全部保留。</div>` : ""}
   </div>`;
   if (!shown.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
@@ -1973,7 +1974,7 @@ function carIncomeHtml() {
     h += `<div class="card" style="${d.done ? "opacity:.72" : ""}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
         <div style="flex:1"><b style="${d.done ? "text-decoration:line-through" : ""}">${esc(t.title)}</b>
-          <div style="margin-top:4px"><span class="pill">${esc(t.period)}</span><span class="pill">${esc(t.type)}</span><span class="pill">${esc(t.cat)}</span></div>
+          <div style="margin-top:4px">${t.period ? `<span class="pill">${esc(t.period)}</span>` : ""}${t.type ? `<span class="pill">${esc(t.type)}</span>` : ""}${t.cat ? `<span class="pill">${esc(t.cat)}</span>` : ""}${t.custom ? `<span class="pill">自建</span>` : ""}</div>
         </div>
         <label style="font-size:13px;white-space:nowrap;cursor:pointer"><input type="checkbox" ${d.done ? "checked" : ""} onchange="carIncomeToggle('${t.id}',this.checked)"> 已完成</label>
       </div>
@@ -1985,12 +1986,14 @@ function carIncomeHtml() {
         <div><b>需要技能</b>：${esc(t.skill)}</div>
       </div>
       <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
-        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(t.url)}','_blank','noopener')">去平台 ↗</button>
+        ${t.url ? `<button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(t.url)}','_blank','noopener')">去平台 ↗</button>` : ""}
         <input type="number" min="0" step="0.01" placeholder="实际收益（元）" value="${d.amount || ""}" onchange="carIncomeAmount('${t.id}',this.value)" style="width:130px">
+        ${t.custom ? `<button class="btn ghost" style="padding:6px 10px;font-size:12px" onclick="if(confirm('删除这个自建任务？')) carDelTask('${t.id}')">删除</button>` : ""}
         ${d.done && d.at ? `<span class="muted" style="font-size:12px">完成于 ${esc(d.at)}</span>` : ""}
       </div>
     </div>`;
   }
+  h += carSitesHtml();
   return h;
 }
 function carIncomeToggle(id, checked) {
@@ -2016,6 +2019,73 @@ function carIncomeRefresh() {
   if (picked.length) st.batch = (st.batch || []).concat(picked);
   st.cursor = idx + picked.length;
   st.noMore = !picked.length;
+  carSave(st); paintCareer();
+}
+function carSitesHtml() {
+  const rec = CAR_ST.sitesRec;
+  if (!rec || !rec.sites) return `<div class="card muted">需求平台加载失败</div>`;
+  const st = carSt();
+  const visited = st.visitedSites || {};
+  const types = [...new Set(rec.sites.map(s => s.type))];
+  const sel = CAR_ST.siteType || "全部";
+  const list = rec.sites.filter(s => sel === "全部" || s.type === sel);
+  let h = `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">
+      <div><b style="font-size:16px">有需求的网站（找需求 → 编排任务）</b><div class="muted" style="font-size:12px;margin-top:4px">${esc(rec.note)}</div></div>
+      <div class="muted" style="font-size:12px">已看 ${Object.keys(visited).length}/${rec.sites.length}</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">
+      ${["全部", ...types].map(t => `<button class="btn ghost" style="padding:5px 10px;font-size:12px${sel === t ? ";border-color:var(--acc);color:var(--acc)" : ""}" onclick="carSetSiteType('${esc(t)}')">${esc(t)}</button>`).join("")}
+    </div>
+  </div>`;
+  for (const s of list) {
+    const v = visited[s.id] || {};
+    h += `<div class="card" style="${v.seen ? "border-color:var(--acc)" : ""}">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div style="flex:1"><b>${esc(s.name)}</b> <span class="pill">${esc(s.type)}</span></div>
+        <label style="font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" ${v.seen ? "checked" : ""} onchange="carSeeSite('${s.id}',this.checked)"> 已看过</label>
+      </div>
+      <div style="margin-top:8px;font-size:13px;line-height:1.6">
+        <div><b>怎么找需求</b>：${esc(s.how)}</div>
+        <div><b>收益参考</b>：${esc(s.revenue)}</div>
+        <div><b>照着做</b>：${esc(s.task)}</div>
+        <div><b>需要的技能</b>：${esc(s.skill)}</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="window.open('${esc(s.url)}','_blank','noopener')">打开平台 ↗</button>
+        <button class="btn ghost" style="padding:6px 12px;font-size:13px" onclick="carMakeTaskFromSite('${s.id}')">按这个平台建任务</button>
+      </div>
+    </div>`;
+  }
+  return h;
+}
+function carSetSiteType(t) { CAR_ST.siteType = t; paintCareer(); }
+function carSeeSite(id, checked) {
+  const st = carSt(); st.visitedSites = st.visitedSites || {};
+  st.visitedSites[id] = { seen: !!checked, at: checked ? new Date().toISOString().slice(0, 10) : "" };
+  carSave(st); paintCareer();
+}
+function carMakeTaskFromSite(id) {
+  const s = (CAR_ST.sitesRec && CAR_ST.sitesRec.sites || []).find(x => x.id === id);
+  if (!s) return;
+  const st = carSt();
+  const title = prompt("任务标题", "按「" + s.name + "」需求接单");
+  if (!title) return;
+  const pain = prompt("需求来源/痛点", s.name + " 上的真实需求");
+  const days = prompt("预计天数（如 7）", "7");
+  const deliver = prompt("交付成品", s.task);
+  const revenue = prompt("收益参考", s.revenue);
+  st.customTasks = st.customTasks || [];
+  const nid = "cus" + Date.now();
+  st.customTasks.push({ id: nid, custom: true, period: (Number(days) || 7) + " 天", title: title.trim() || "自建任务", pain: pain || "", deliver: deliver || "", upload: s.name + "：" + s.how, url: s.url, revenue: revenue || "", skill: s.skill || "", type: "需求型", cat: s.type || "需求" });
+  st.incomeDone[nid] = { done: false, amount: 0, at: "" };
+  carSave(st); paintCareer();
+}
+function carDelTask(id) {
+  const st = carSt();
+  st.customTasks = (st.customTasks || []).filter(t => t.id !== id);
+  delete st.incomeDone[id];
+  st.batch = (st.batch || []).filter(x => x !== id);
   carSave(st); paintCareer();
 }
 function carMilestones(d, st) {
