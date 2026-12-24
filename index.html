@@ -1772,7 +1772,7 @@ async function exams() {
   $("#main").innerHTML = html;
 }
 // ================= 职业底层架构 =================
-const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "" };
+const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "", remoteMsg: "", remoteBusy: false };
 const CAR_TABS = [["chain", "交付链"], ["roles", "岗位筛选"], ["paths", "路径与费用"], ["income", "被动收入"], ["track", "行动追踪"], ["verdict", "结论"]];
 const CAR_AI_RANK = { "低": 1, "中": 2, "高": 3 };
 function carSt() {
@@ -1780,9 +1780,10 @@ function carSt() {
   return {
     path: d.path || "p2", target: d.target || "2029-09-01", hours: d.hours || 8,
     ms: d.ms || {}, skills: d.skills || {}, reviews: d.reviews || [],
-    batch: d.batch || [], cursor: Number(d.cursor) || 0, incomeDone: d.incomeDone || {},
-    lastReview: d.lastReview || "", noMore: !!d.noMore, batchMigrated: !!d.batchMigrated,
-    customTasks: d.customTasks || [], visitedSites: d.visitedSites || {}
+    incomeDone: d.incomeDone || {},
+    lastReview: d.lastReview || "",
+    customTasks: d.customTasks || [], visitedSites: d.visitedSites || {},
+    remoteTasks: d.remoteTasks || []
   };
 }
 function carSave(s) { Store.set("career_state", s); }
@@ -1804,18 +1805,6 @@ function careerPage() {
     fetch("data/career_sites.json").then(r => r.json()).catch(() => null)
   ]).then(([d, inc, sites]) => {
     CAR_ST.data = d; CAR_ST.incomeRec = inc; CAR_ST.sitesRec = sites;
-    const st = carSt();
-    if (inc && inc.tasks) {
-      const valid = new Set(inc.tasks.map(t => t.id));
-      const cur = (st.batch || []).filter(id => valid.has(id));
-      if (!cur.length || !st.batchMigrated) {
-        const init = inc.tasks.filter(t => t.init && valid.has(t.id)).map(t => t.id);
-        st.batch = init.length ? init : inc.tasks.filter(t => !(st.incomeDone[t.id] && st.incomeDone[t.id].done)).slice(0, 26).map(t => t.id);
-        st.noMore = false;
-        st.batchMigrated = true;
-        carSave(st);
-      }
-    }
     if (state.view === "career") paintCareer();
   }).catch(e => {
     if (state.view === "career") $("#main").innerHTML = `<div class="card muted">加载失败：${esc(e.message || e)}</div>`;
@@ -1948,14 +1937,12 @@ function carIncomeHtml() {
   const rec = CAR_ST.incomeRec;
   if (!rec || !rec.tasks) return `<div class="card muted">被动收入任务加载失败</div>`;
   const custom = st.customTasks || [];
-  const allTasks = rec.tasks.concat(custom);
+  const remote = st.remoteTasks || [];
+  const allTasks = rec.tasks.concat(remote, custom);
   const byId = Object.fromEntries(allTasks.map(t => [t.id, t]));
-  const batch = st.batch.filter(id => byId[id]);
   const done = st.incomeDone;
-  const doneIds = allTasks.filter(t => done[t.id] && done[t.id].done).map(t => t.id);
-  const customIds = custom.map(t => t.id);
-  const shown = [...new Set([...batch, ...doneIds, ...customIds])];
   const taskDays = t => { const m = String((t && t.period) || "").match(/\d+/); return m ? Number(m[0]) : 9999; };
+  const shown = [...new Set(allTasks.map(t => t.id))];
   shown.sort((a, b) => taskDays(byId[a]) - taskDays(byId[b]));
   const total = Object.values(done).reduce((a, v) => a + (Number(v && v.amount) || 0), 0);
   const doneN = Object.values(done).filter(v => v && v.done).length;
@@ -1963,10 +1950,10 @@ function carIncomeHtml() {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <div><div class="muted" style="font-size:13px">已到账被动收入</div><div class="statnum">${total.toFixed(2)} 元</div></div>
       <div><div class="muted" style="font-size:13px">已完成任务</div><div class="statnum">${doneN}</div></div>
-      <button class="btn" onclick="carIncomeRefresh()">刷新任务（新增）</button>
+      <button class="btn" onclick="carIncomeRefresh()" ${CAR_ST.remoteBusy ? "disabled" : ""}>${CAR_ST.remoteBusy ? "抓取中…" : "刷新任务（抓新）"}</button>
     </div>
-    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 已展示 ${shown.length}/${allTasks.length} 个任务（含已完成 ${doneN} 个${custom.length ? `、自建 ${custom.length} 个` : ""}）</div>
-    ${st.noMore ? `<div class="muted" style="font-size:12px;margin-top:4px">没有新的未完成任务了，已有任务全部保留。</div>` : ""}
+    <div class="muted" style="font-size:12px;margin-top:8px">${esc(rec.note)} · 共 ${allTasks.length} 个任务（含已完成 ${doneN} 个${remote.length ? `、新抓取 ${remote.length} 个` : ""}${custom.length ? `、自建 ${custom.length} 个` : ""}）</div>
+    ${CAR_ST.remoteMsg ? `<div class="muted" style="font-size:12px;margin-top:4px">${esc(CAR_ST.remoteMsg)}</div>` : ""}
   </div>`;
   if (!shown.length) h += `<div class="card muted">任务池已全部完成，取消勾选可重新做。</div>`;
   for (const id of shown) {
@@ -1974,7 +1961,7 @@ function carIncomeHtml() {
     h += `<div class="card" style="${d.done ? "opacity:.72" : ""}">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
         <div style="flex:1"><b style="${d.done ? "text-decoration:line-through" : ""}">${esc(t.title)}</b>
-          <div style="margin-top:4px">${t.period ? `<span class="pill">${esc(t.period)}</span>` : ""}${t.type ? `<span class="pill">${esc(t.type)}</span>` : ""}${t.cat ? `<span class="pill">${esc(t.cat)}</span>` : ""}${t.custom ? `<span class="pill">自建</span>` : ""}</div>
+          <div style="margin-top:4px">${t.period ? `<span class="pill">${esc(t.period)}</span>` : ""}${t.type ? `<span class="pill">${esc(t.type)}</span>` : ""}${t.cat ? `<span class="pill">${esc(t.cat)}</span>` : ""}${t.remote ? `<span class="pill">新</span>` : ""}${t.custom ? `<span class="pill">自建</span>` : ""}</div>
         </div>
         <label style="font-size:13px;white-space:nowrap;cursor:pointer"><input type="checkbox" ${d.done ? "checked" : ""} onchange="carIncomeToggle('${t.id}',this.checked)"> 已完成</label>
       </div>
@@ -2007,19 +1994,37 @@ function carIncomeAmount(id, v) {
   carSave(st); paintCareer();
 }
 function carIncomeRefresh() {
-  const st = carSt(), tasks = CAR_ST.incomeRec.tasks, cur = new Set(st.batch || []);
-  const idx = st.cursor % tasks.length, picked = [];
-  for (let k = 0; k < tasks.length && picked.length < 3; k++) {
-    const t = tasks[(idx + k) % tasks.length];
-    if (cur.has(t.id) || picked.includes(t.id)) continue;
-    const d = st.incomeDone[t.id];
-    if (d && d.done) continue;
-    picked.push(t.id);
-  }
-  if (picked.length) st.batch = (st.batch || []).concat(picked);
-  st.cursor = idx + picked.length;
-  st.noMore = !picked.length;
-  carSave(st); paintCareer();
+  const rec = CAR_ST.incomeRec;
+  const src = rec && rec.source;
+  if (!src) { CAR_ST.remoteMsg = "未配置远程任务源。"; paintCareer(); return; }
+  if (CAR_ST.remoteBusy) return;
+  CAR_ST.remoteBusy = true; CAR_ST.remoteMsg = ""; paintCareer();
+  fetch(src + (src.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(d => {
+      const list = Array.isArray(d) ? d : (d.tasks || d.items || []);
+      const st = carSt();
+      const known = new Set([
+        ...CAR_ST.incomeRec.tasks.map(t => t.id),
+        ...(st.remoteTasks || []).map(t => t.id),
+        ...(st.customTasks || []).map(t => t.id)
+      ]);
+      const fresh = [];
+      for (const t of list) {
+        if (!t || !t.id || !t.title || known.has(t.id)) continue;
+        known.add(t.id);
+        fresh.push(Object.assign({}, t, { remote: true }));
+      }
+      if (fresh.length) { st.remoteTasks = (st.remoteTasks || []).concat(fresh); carSave(st); }
+      CAR_ST.remoteBusy = false;
+      CAR_ST.remoteMsg = fresh.length ? `抓到 ${fresh.length} 个新任务，已追加。` : "远程任务源没有新任务。";
+      paintCareer();
+    })
+    .catch(e => {
+      CAR_ST.remoteBusy = false;
+      CAR_ST.remoteMsg = "远程任务源暂时连不上（" + (e.message || e) + "），已有任务保留。";
+      paintCareer();
+    });
 }
 function carSitesHtml() {
   const rec = CAR_ST.sitesRec;
@@ -2084,8 +2089,8 @@ function carMakeTaskFromSite(id) {
 function carDelTask(id) {
   const st = carSt();
   st.customTasks = (st.customTasks || []).filter(t => t.id !== id);
+  st.remoteTasks = (st.remoteTasks || []).filter(t => t.id !== id);
   delete st.incomeDone[id];
-  st.batch = (st.batch || []).filter(x => x !== id);
   carSave(st); paintCareer();
 }
 function carMilestones(d, st) {
