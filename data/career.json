@@ -986,5 +986,644 @@
       "t": "24 个月",
       "d": "复盘：收入结构里非工资收入占比是否 ≥ 10%"
     }
-  ]
+  ],
+  "countries": [
+    {
+      "id": "ca",
+      "name": "加拿大",
+      "tuition": "公立 CS 硕士约 3–5 万加元/年（16–26 万人民币），生活 1.5–1.8 万加元/年",
+      "pros": [
+        "毕业工签 PGWP 最长 3 年，移民路径明确（BC PNP 硕博通道无需工作经验/雅思）",
+        "英语授课，学费与生活成本低于美澳",
+        "CS 就业市场稳定，远程/跨国岗位认可度高"
+      ],
+      "cons": [
+        "硕士录取 GPA 要求偏高，热门校竞争激烈",
+        "气候冷、部分城市生活成本高",
+        "工签/移民政策会调整，需关注官网"
+      ],
+      "work": "毕业后 PGWP（1–3 年）；BC PNP 对计算机类硕博有专属通道，毕业 3 年内可申请；联邦 EE 可叠加省提名",
+      "programs": [
+        {
+          "school": "多伦多大学 University of Toronto",
+          "program": "MScAC（应用计算硕士）",
+          "duration": "16 个月（含 8 个月实习）",
+          "tuition": "约 7 万加元/全程（约 37 万人民币）",
+          "req": "计算机/数学相关本科，GPA 约 B+/A-（80%+）；雅思 7.0（单项 6.5）或托福 93；GRE 不强制",
+          "materials": "成绩单、学位证/在读证明、CV、SOP、2–3 封推荐信、语言成绩、实习/项目证明",
+          "deadline": "参考往年：主轮约 12 月–1 月截止，滚动录取；以官网当年为准",
+          "url": "https://www.utoronto.ca/"
+        },
+        {
+          "school": "英属哥伦比亚大学 UBC",
+          "program": "MSc Computer Science / MDS（数据科学）",
+          "duration": "2 年 / 12 个月",
+          "tuition": "约 4–5 万加元/年",
+          "req": "CS 或相关背景，GPA 约 80%+；雅思 6.5–7.0；GRE 建议提交",
+          "materials": "成绩单、CV、SOP、2–3 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://www.ubc.ca/"
+        },
+        {
+          "school": "滑铁卢大学 University of Waterloo",
+          "program": "MMath Computer Science",
+          "duration": "2 年（含 co-op 方向）",
+          "tuition": "约 3.5–4.5 万加元/年",
+          "req": "CS/数学本科，GPA 80%+；雅思 7.0（写作 6.5）或托福 90（写作 25）；GRE 部分方向需要",
+          "materials": "成绩单、CV、SOP、2–3 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://uwaterloo.ca/"
+        },
+        {
+          "school": "西蒙菲莎大学 SFU",
+          "program": "MSc Computer Science",
+          "duration": "2 年",
+          "tuition": "约 2.5–3.5 万加元/年",
+          "req": "CS 背景，GPA 约 3.0/4.0（80%+）；雅思 6.5（单项 6.0）或托福 88",
+          "materials": "成绩单、CV、SOP、3 封推荐信、语言成绩",
+          "deadline": "参考往年：1 月 15 日前后；以官网当年为准",
+          "url": "https://www.sfu.ca/"
+        }
+      ]
+    },
+    {
+      "id": "us",
+      "name": "美国",
+      "tuition": "公立 CS 硕士约 3–5 万美元/年；私立名校 5–8 万美元/年；生活 1.5–3 万美元/年",
+      "pros": [
+        "CS 岗位多、起薪高，大厂与 AI 研究资源集中",
+        "OPT 允许毕业后工作 1 年，STEM 专业可延长至 3 年",
+        "学术与产业连接强，实习机会多"
+      ],
+      "cons": [
+        "总费用高（主流档 42–58 万/年，名校 61–87 万/年）",
+        "H-1B 抽签不确定性高，EB-2 排期长且绑雇主",
+        "签证与安全审查政策波动大"
+      ],
+      "work": "F-1 学生签；OPT 12 个月，STEM 延长 24 个月；H-1B 抽签，绿卡 EB-2/EB-3 排期约 5 年+",
+      "programs": [
+        {
+          "school": "卡内基梅隆大学 CMU",
+          "program": "MSCS（计算机科学硕士）",
+          "duration": "1.5–2 年",
+          "tuition": "约 6–7 万美元/全程（约 45–50 万人民币）",
+          "req": "CS 强背景，GPA 3.5+；托福 100+ / 雅思 7.0+；GRE 建议提交",
+          "materials": "成绩单、CV、SOP、3 封推荐信、语言成绩、项目/科研经历",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://www.cmu.edu/"
+        },
+        {
+          "school": "伊利诺伊大学厄巴纳-香槟 UIUC",
+          "program": "MCS（Master of Computer Science）",
+          "duration": "1.5–2 年",
+          "tuition": "约 4–5 万美元/全程",
+          "req": "CS 或相关背景，GPA 3.5+；托福 103 / 雅思 7.0；GRE 不强制（部分方向可选）",
+          "materials": "成绩单、CV、SOP、3 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://illinois.edu/"
+        },
+        {
+          "school": "佐治亚理工学院 Georgia Tech",
+          "program": "MSCS（含 OMSCS 线上）",
+          "duration": "线下 1.5–2 年 / 线上 2–3 年",
+          "tuition": "线下约 3–4 万美元/全程；线上约 7,000 美元/全程",
+          "req": "CS 背景，GPA 3.0+（线下更高）；托福 100 / 雅思 7.0",
+          "materials": "成绩单、CV、SOP、2–3 封推荐信、语言成绩",
+          "deadline": "参考往年：线下 12 月–2 月，线上滚动；以官网当年为准",
+          "url": "https://www.gatech.edu/"
+        },
+        {
+          "school": "加州大学圣地亚哥 UCSD",
+          "program": "MSCS",
+          "duration": "1.5–2 年",
+          "tuition": "约 5–6 万美元/全程",
+          "req": "CS/工程背景，GPA 3.5+；托福 85+ / 雅思 7.0；GRE 不强制",
+          "materials": "成绩单、CV、SOP、3 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://ucsd.edu/"
+        }
+      ]
+    },
+    {
+      "id": "au",
+      "name": "澳大利亚",
+      "tuition": "八大 CS 硕士约 4.5–6 万澳元/年（21–28 万人民币）；非八大约低 15–25 万全程",
+      "pros": [
+        "2 年硕士 + 485 毕业工签，留学移民路径成熟",
+        "入学门槛相对友好，可跨专业申请部分项目",
+        "气候与生活环境好"
+      ],
+      "cons": [
+        "总费用不低（悉尼/墨尔本 74–94 万，非八大可降到 54–66 万）",
+        "189 技术移民打分竞争激烈，需英语高分或偏远地区加分",
+        "本地就业市场小于美国"
+      ],
+      "work": "学生签；毕业后 485 工签 2–3 年；189/190 打分制移民，偏远地区有额外加分",
+      "programs": [
+        {
+          "school": "墨尔本大学 University of Melbourne",
+          "program": "Master of Computer Science",
+          "duration": "2 年",
+          "tuition": "约 5.5–6 万澳元/年",
+          "req": "CS 或相关本科，均分 75–80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、语言成绩",
+          "deadline": "参考往年：2 月入学约 10–12 月截止，7 月入学约 4–5 月截止；以官网当年为准",
+          "url": "https://www.unimelb.edu.au/"
+        },
+        {
+          "school": "悉尼大学 University of Sydney",
+          "program": "Master of Computer Science",
+          "duration": "2 年",
+          "tuition": "约 5.5–6 万澳元/年",
+          "req": "本科相关背景，均分 75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、语言成绩",
+          "deadline": "参考往年：2 月/7 月两轮，滚动审理；以官网当年为准",
+          "url": "https://www.sydney.edu.au/"
+        },
+        {
+          "school": "澳大利亚国立大学 ANU",
+          "program": "Master of Computing",
+          "duration": "2 年",
+          "tuition": "约 5 万澳元/年",
+          "req": "本科毕业，均分 75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、语言成绩",
+          "deadline": "参考往年：2 月/7 月入学，提前 3–4 个月截止；以官网当年为准",
+          "url": "https://www.anu.edu.au/"
+        },
+        {
+          "school": "新南威尔士大学 UNSW",
+          "program": "Master of IT / Computer Science",
+          "duration": "2 年",
+          "tuition": "约 5–5.5 万澳元/年",
+          "req": "本科相关背景，均分 70–75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、语言成绩",
+          "deadline": "参考往年：2 月/7 月入学，滚动；以官网当年为准",
+          "url": "https://www.unsw.edu.au/"
+        }
+      ]
+    },
+    {
+      "id": "uk",
+      "name": "英国",
+      "tuition": "1 年授课硕约 2.5–4 万英镑/年（23–37 万人民币），伦敦生活成本更高",
+      "pros": [
+        "1 年制硕士时间短、总花费相对可控",
+        "名校密集，回国认可度高",
+        "毕业后 PSW 工签 2 年（博士 3 年），可留英工作"
+      ],
+      "cons": [
+        "1 年课程紧凑，学习与找工作时间压力大",
+        "伦敦房租与生活费高",
+        "毕业留英竞争激烈，工签转永居路径长"
+      ],
+      "work": "学生签；毕业后 Graduate Route（PSW）2 年；工作签 Skilled Worker 需雇主担保",
+      "programs": [
+        {
+          "school": "帝国理工学院 Imperial College London",
+          "program": "MSc Computing",
+          "duration": "1 年",
+          "tuition": "约 4 万英镑/年（约 37 万人民币）",
+          "req": "CS 或相关背景，均分 80–85%+；雅思 7.0（单项 6.5）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动审理，主轮约 1–3 月；以官网当年为准",
+          "url": "https://www.imperial.ac.uk/"
+        },
+        {
+          "school": "伦敦大学学院 UCL",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 3.5–4 万英镑/年",
+          "req": "本科背景，均分 80%+；雅思 7.0（单项 6.5）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动，约 3 月截止；以官网当年为准",
+          "url": "https://www.ucl.ac.uk/"
+        },
+        {
+          "school": "爱丁堡大学 University of Edinburgh",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 3–3.5 万英镑/年",
+          "req": "相关本科，均分 80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：分轮录取，约 12 月–3 月；以官网当年为准",
+          "url": "https://www.ed.ac.uk/"
+        },
+        {
+          "school": "曼彻斯特大学 University of Manchester",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 2.8–3.3 万英镑/年",
+          "req": "CS 或相关背景，均分 75–80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动，约 1–4 月；以官网当年为准",
+          "url": "https://www.manchester.ac.uk/"
+        }
+      ]
+    },
+    {
+      "id": "hk",
+      "name": "中国香港",
+      "tuition": "1 年授课硕约 15–25 万港币/年（14–23 万人民币），生活 8–12 万港币/年",
+      "pros": [
+        "1 年制，距离近、文化适应成本低",
+        "IANG 签证毕业后可留港 2 年，满 7 年可申请永居",
+        "院校排名高，回内地认可度好"
+      ],
+      "cons": [
+        "申请竞争激烈，热门项目早轮就满",
+        "香港生活与住宿成本高",
+        "留港就业市场以金融/科技为主，岗位数量有限"
+      ],
+      "work": "学生签；毕业后 IANG 签证 2 年，可续签；连续通常居住 7 年可申请永居",
+      "programs": [
+        {
+          "school": "香港科技大学 HKUST",
+          "program": "MSc in Information Technology",
+          "duration": "1 年",
+          "tuition": "约 20–24 万港币/年",
+          "req": "本科毕业，均分 80%+；雅思 6.5（单项 5.5）或托福 80",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：9 月开放，分轮至次年 3–4 月；以官网当年为准",
+          "url": "https://hkust.edu.hk/"
+        },
+        {
+          "school": "香港大学 HKU",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 20–24 万港币/年",
+          "req": "相关本科，均分 80%+；雅思 6.0（单项 5.5）或托福 80",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：9 月开放，主轮约 12 月–4 月；以官网当年为准",
+          "url": "https://www.hku.hk/"
+        },
+        {
+          "school": "香港中文大学 CUHK",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 18–22 万港币/年",
+          "req": "相关本科，均分 80%+；雅思 6.5 或托福 79",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：9 月开放，分轮至次年 3 月；以官网当年为准",
+          "url": "https://www.cuhk.edu.hk/"
+        },
+        {
+          "school": "香港理工大学 PolyU",
+          "program": "MSc Computing / AI",
+          "duration": "1 年",
+          "tuition": "约 15–20 万港币/年",
+          "req": "本科毕业，均分 75–80%+；雅思 6.0 或托福 80",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：9 月开放，滚动至次年 4 月；以官网当年为准",
+          "url": "https://www.polyu.edu.hk/"
+        }
+      ]
+    },
+    {
+      "id": "sg",
+      "name": "新加坡",
+      "tuition": "公立大学 CS 硕士约 3.5–5.5 万新币/全程（18–29 万人民币），生活 1.5–2.5 万新币/年",
+      "pros": [
+        "亚洲科技与金融中心，就业机会集中",
+        "NUS/NTU 排名高，英语授课",
+        "距离近、社会治安好、签证政策相对稳定"
+      ],
+      "cons": [
+        "名额少、申请竞争非常激烈",
+        "生活成本高（房租尤其贵）",
+        "EP 工作准证门槛与薪资要求逐年提高"
+      ],
+      "work": "学生签；毕业后可申请长期访问准证找工；就业后申请 EP，满条件可申请 PR",
+      "programs": [
+        {
+          "school": "新加坡国立大学 NUS",
+          "program": "Master of Computing（CS 方向）",
+          "duration": "1–1.5 年",
+          "tuition": "约 4–5.5 万新币/全程",
+          "req": "CS 或相关背景，均分 80%+；雅思 6.5 或托福 90",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：约 10 月–次年 3 月分轮；以官网当年为准",
+          "url": "https://www.nus.edu.sg/"
+        },
+        {
+          "school": "南洋理工大学 NTU",
+          "program": "MSc Computer Science / AI",
+          "duration": "1 年",
+          "tuition": "约 3.5–5 万新币/全程",
+          "req": "相关本科，均分 80%+；雅思 6.5 或托福 90",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：约 10 月–次年 3 月分轮；以官网当年为准",
+          "url": "https://www.ntu.edu.sg/"
+        }
+      ]
+    },
+    {
+      "id": "ie",
+      "name": "爱尔兰",
+      "tuition": "1 年授课硕约 1.8–2.8 万欧元/年（14–22 万人民币），生活 1–1.5 万欧元/年",
+      "pros": [
+        "英语国家，都柏林有 Google/Meta/Microsoft 等欧洲总部",
+        "毕业后 2 年毕业生签证（Third Level Graduate Scheme）",
+        "学费与生活成本低于英国"
+      ],
+      "cons": [
+        "都柏林房租高、住房紧张",
+        "本地岗位集中在少数科技公司，竞争激烈",
+        "总人口少，长期职业选择面相对窄"
+      ],
+      "work": "学生签；毕业后 2 年 Stamp 1G 找工作；工作后可转 Critical Skills 工签，5 年可申请长期居留",
+      "programs": [
+        {
+          "school": "都柏林圣三一学院 Trinity College Dublin",
+          "program": "MSc Computer Science（Data Science / Intelligent Systems）",
+          "duration": "1 年",
+          "tuition": "约 2.5–2.8 万欧元/年",
+          "req": "CS 或相关背景，均分 80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动录取，约 3–6 月截止；以官网当年为准",
+          "url": "https://www.tcd.ie/"
+        },
+        {
+          "school": "都柏林大学 UCD",
+          "program": "MSc Computer Science",
+          "duration": "1 年",
+          "tuition": "约 2.2–2.7 万欧元/年",
+          "req": "相关本科，均分 75–80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动录取，约 4–7 月截止；以官网当年为准",
+          "url": "https://www.ucd.ie/"
+        },
+        {
+          "school": "都柏林城市大学 DCU",
+          "program": "MSc Computing",
+          "duration": "1 年",
+          "tuition": "约 1.8–2.3 万欧元/年",
+          "req": "本科毕业，均分 75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：滚动录取，约 5–7 月截止；以官网当年为准",
+          "url": "https://www.dcu.ie/"
+        }
+      ]
+    },
+    {
+      "id": "de",
+      "name": "德国",
+      "tuition": "公立大学大多免学费，仅收学期注册费约 150–350 欧元/学期；生活约 1–1.3 万欧元/年",
+      "pros": [
+        "公立大学学费极低，性价比高",
+        "工程与 AI 产业强，毕业后 18 个月找工作签",
+        "欧盟蓝卡/工作签路径清晰"
+      ],
+      "cons": [
+        "多数硕士项目德语授课，英语项目选择少",
+        "毕业难度与课程强度较高，延毕常见",
+        "APS 审核与申请流程较长，需提前 1 年准备"
+      ],
+      "work": "学生签；毕业后 18 个月找工作签；工作后可申请欧盟蓝卡/工作签，持蓝卡一定年限可申请永居",
+      "programs": [
+        {
+          "school": "慕尼黑工业大学 TUM",
+          "program": "MSc Informatics",
+          "duration": "2 年",
+          "tuition": "免学费，学期注册费约 150 欧元",
+          "req": "CS 相关本科，均分 80%+；英语项目雅思 6.5 / 托福 88，或德语 C1",
+          "materials": "成绩单、学位证、CV、动机信、推荐信、语言成绩、APS 审核证书（中国申请人）",
+          "deadline": "参考往年：冬季入学约 1–5 月，夏季入学约 10–1 月；以官网当年为准",
+          "url": "https://www.tum.de/"
+        },
+        {
+          "school": "亚琛工业大学 RWTH Aachen",
+          "program": "MSc Computer Science",
+          "duration": "2 年",
+          "tuition": "免学费，学期注册费约 300 欧元",
+          "req": "CS 背景，均分 80%+；德语 C1 或英语项目雅思 6.5",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、APS 证书",
+          "deadline": "参考往年：冬季入学约 1–3 月，夏季入学约 9–11 月；以官网当年为准",
+          "url": "https://www.rwth-aachen.de/"
+        },
+        {
+          "school": "柏林工业大学 TU Berlin",
+          "program": "MSc Computer Science / AI",
+          "duration": "2 年",
+          "tuition": "免学费，学期注册费约 350 欧元",
+          "req": "相关本科，均分 80%+；英语雅思 6.5 或德语 C1",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、APS 证书",
+          "deadline": "参考往年：冬季入学约 3–5 月，夏季入学约 10–12 月；以官网当年为准",
+          "url": "https://www.tu.berlin/"
+        },
+        {
+          "school": "萨尔大学 Saarland University",
+          "program": "MSc Computer Science",
+          "duration": "2 年",
+          "tuition": "免学费，学期注册费约 200 欧元",
+          "req": "CS 背景，均分 75–80%+；英语雅思 6.5",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、APS 证书",
+          "deadline": "参考往年：冬季入学约 4–7 月，夏季入学约 11–1 月；以官网当年为准",
+          "url": "https://www.uni-saarland.de/"
+        }
+      ]
+    },
+    {
+      "id": "nl",
+      "name": "荷兰",
+      "tuition": "研究型大学 CS 硕士约 1.5–2.5 万欧元/年（12–20 万人民币），生活约 1–1.4 万欧元/年",
+      "pros": [
+        "英语授课普及率高，国际化程度高",
+        "毕业后 1 年 search year 签证",
+        "科技与物流产业发达，英语工作环境好"
+      ],
+      "cons": [
+        "非欧盟学生学费逐年上涨",
+        "住房紧张，尤其阿姆斯特丹",
+        "移民需 5 年连续居留并考荷兰语"
+      ],
+      "work": "学生签；毕业后 1 年 search year；工作签需雇主担保，5 年可申请永居（需荷兰语基础）",
+      "programs": [
+        {
+          "school": "代尔夫特理工大学 TU Delft",
+          "program": "MSc Computer Science",
+          "duration": "2 年",
+          "tuition": "约 2–2.5 万欧元/年",
+          "req": "相关本科，均分 80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、动机信、2 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–4 月分轮；以官网当年为准",
+          "url": "https://www.tudelft.nl/"
+        },
+        {
+          "school": "阿姆斯特丹大学 University of Amsterdam",
+          "program": "MSc Computer Science / AI",
+          "duration": "2 年",
+          "tuition": "约 1.8–2.4 万欧元/年",
+          "req": "相关本科，均分 80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、动机信、2 封推荐信、语言成绩",
+          "deadline": "参考往年：约 12 月–4 月；以官网当年为准",
+          "url": "https://www.uva.nl/"
+        },
+        {
+          "school": "埃因霍温理工大学 TU/e",
+          "program": "MSc Computer Science and Engineering",
+          "duration": "2 年",
+          "tuition": "约 1.5–2.2 万欧元/年",
+          "req": "相关本科，均分 75–80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、动机信、2 封推荐信、语言成绩",
+          "deadline": "参考往年：约 12 月–5 月；以官网当年为准",
+          "url": "https://www.tue.nl/"
+        }
+      ]
+    },
+    {
+      "id": "nz",
+      "name": "新西兰",
+      "tuition": "CS 硕士约 3.5–5 万纽币/年（15–21 万人民币），生活约 2–2.5 万纽币/年",
+      "pros": [
+        "毕业后 3 年开放工签（硕士）",
+        "6 分制技术移民，学历与工作加分清晰",
+        "环境好、生活节奏慢"
+      ],
+      "cons": [
+        "本地科技岗位数量有限，薪资低于美澳",
+        "奥克兰住房成本高",
+        "离国内远，往返成本高"
+      ],
+      "work": "学生签；硕士毕业可申请 3 年开放工签；技术移民 6 分制（学历/工作/收入加分），需满足条件",
+      "programs": [
+        {
+          "school": "奥克兰大学 University of Auckland",
+          "program": "Master of Computer Science",
+          "duration": "1–2 年",
+          "tuition": "约 4–5 万纽币/年",
+          "req": "相关本科，均分 75–80%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：2 月/7 月入学，提前 3–4 个月截止；以官网当年为准",
+          "url": "https://www.auckland.ac.nz/"
+        },
+        {
+          "school": "坎特伯雷大学 University of Canterbury",
+          "program": "MSc Computer Science",
+          "duration": "1–2 年",
+          "tuition": "约 3.5–4.5 万纽币/年",
+          "req": "相关本科，均分 75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：2 月/7 月入学，滚动；以官网当年为准",
+          "url": "https://www.canterbury.ac.nz/"
+        },
+        {
+          "school": "惠灵顿维多利亚大学 Victoria University of Wellington",
+          "program": "MSc Computer Science",
+          "duration": "1–2 年",
+          "tuition": "约 3.5–4.5 万纽币/年",
+          "req": "相关本科，均分 75%+；雅思 6.5（单项 6.0）",
+          "materials": "成绩单、学位证、CV、PS、2 封推荐信、语言成绩",
+          "deadline": "参考往年：2 月/7 月入学，滚动；以官网当年为准",
+          "url": "https://www.wgtn.ac.nz/"
+        }
+      ]
+    },
+    {
+      "id": "jp",
+      "name": "日本",
+      "tuition": "国立大学修士约 53.6 万日元/年（约 2.6 万人民币），私立约 80–150 万日元/年；生活约 8–12 万日元/月",
+      "pros": [
+        "国立大学学费低、奖学金多",
+        "日本 IT/制造业岗位稳定，高度人才签证加分快",
+        "社会安全、生活便利"
+      ],
+      "cons": [
+        "英语项目（SGU）名额少、竞争大",
+        "不会日语则就业与生活选择受限",
+        "申请需提前联系导师/研究计划，流程长"
+      ],
+      "work": "学生签；毕业后可转工作签；高度人才积分制（70 分 3 年、80 分 1 年可申请永住）",
+      "programs": [
+        {
+          "school": "东京大学 University of Tokyo",
+          "program": "MSc Computer Science（IME/英语项目）",
+          "duration": "2 年",
+          "tuition": "约 53.6 万日元/年（可申请减免）",
+          "req": "相关本科，GPA 3.3+/80%+；托福 90+/雅思 6.5+；部分方向需 GRE",
+          "materials": "成绩单、学位证、CV、研究计划书、2 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月（次年 4 月入学）；以官网当年为准",
+          "url": "https://www.u-tokyo.ac.jp/"
+        },
+        {
+          "school": "京都大学 Kyoto University",
+          "program": "MSc Informatics（英语项目）",
+          "duration": "2 年",
+          "tuition": "约 53.6 万日元/年",
+          "req": "相关本科，GPA 3.2+/80%+；托福 85+/雅思 6.5+",
+          "materials": "成绩单、学位证、CV、研究计划书、2 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–1 月；以官网当年为准",
+          "url": "https://www.kyoto-u.ac.jp/"
+        },
+        {
+          "school": "大阪大学 Osaka University",
+          "program": "MSc Computer Science（英语项目）",
+          "duration": "2 年",
+          "tuition": "约 53.6 万日元/年",
+          "req": "相关本科，GPA 3.0+/75%+；托福 80+/雅思 6.0+",
+          "materials": "成绩单、学位证、CV、研究计划书、2 封推荐信、语言成绩",
+          "deadline": "参考往年：12 月–2 月；以官网当年为准",
+          "url": "https://www.osaka-u.ac.jp/"
+        }
+      ]
+    },
+    {
+      "id": "it",
+      "name": "意大利",
+      "tuition": "公立大学按家庭收入 ISEE 收费，通常 1,500–4,000 欧元/年（约 1.2–3.2 万人民币）；私立 1.5–3 万欧元/年；生活约 8,000–1.2 万欧元/年",
+      "pros": [
+        "公立大学学费低，可申请奖学金与学费减免",
+        "英语授课硕士项目多（米兰理工、博洛尼亚、都灵理工等）",
+        "生活成本低于英美，饮食与文化体验好"
+      ],
+      "cons": [
+        "意大利语能力弱会限制本地实习与就业",
+        "毕业后需找工作签/雇主担保，留意路径不如加拿大/德国清晰",
+        "行政流程（预注册、居留许可）较慢，需提前准备"
+      ],
+      "work": "学生签；毕业后可申请待业居留（Permesso di attesa occupazione）找工作；找到工作转工作居留，5 年后可申请长期居留",
+      "programs": [
+        {
+          "school": "米兰理工大学 Politecnico di Milano",
+          "program": "MSc Computer Science and Engineering",
+          "duration": "2 年",
+          "tuition": "约 3,900 欧元/年（按 ISEE 可减免至约 900–1,500 欧元）",
+          "req": "相关本科，均分 75–80%+；雅思 6.0 / 托福 78；部分方向需 GRE",
+          "materials": "成绩单、学位证、CV、动机信、2 封推荐信、语言成绩、课程描述",
+          "deadline": "参考往年：非欧盟约 11 月–次年 2–3 月分轮；以官网当年为准",
+          "url": "https://www.polimi.it/"
+        },
+        {
+          "school": "博洛尼亚大学 University of Bologna",
+          "program": "MSc Computer Science and Engineering（英语授课）",
+          "duration": "2 年",
+          "tuition": "约 2,000–4,000 欧元/年（按 ISEE 减免）",
+          "req": "相关本科，均分 75%+；雅思 6.0–6.5 / 托福 80",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、课程描述",
+          "deadline": "参考往年：非欧盟约 1–4 月，建议尽早预注册；以官网当年为准",
+          "url": "https://www.unibo.it/"
+        },
+        {
+          "school": "都灵理工大学 Politecnico di Torino",
+          "program": "MSc Computer Engineering / ICT",
+          "duration": "2 年",
+          "tuition": "约 2,000–3,500 欧元/年（按 ISEE 减免）",
+          "req": "相关本科，均分 75%+；雅思 6.0 / 托福 80",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、课程描述",
+          "deadline": "参考往年：非欧盟约 12 月–次年 3 月分轮；以官网当年为准",
+          "url": "https://www.polito.it/"
+        },
+        {
+          "school": "罗马一大 Sapienza University of Rome",
+          "program": "MSc Computer Science（英语授课）",
+          "duration": "2 年",
+          "tuition": "约 1,500–3,000 欧元/年（按 ISEE 减免）",
+          "req": "相关本科，均分 75%+；雅思 6.0 / 托福 80",
+          "materials": "成绩单、学位证、CV、动机信、语言成绩、课程描述",
+          "deadline": "参考往年：非欧盟约 12 月–次年 4 月；以官网当年为准",
+          "url": "https://www.uniroma1.it/"
+        }
+      ]
+    }
+  ],
+  "countriesNote": "院校、学费、语言与截止时间参考往年公开信息，每年会变动，申请前务必以各校官网当年招生页为准；中国申请人还需关注学历认证（学信网/APS/Declaration of Value）与签证资金证明要求。"
 }

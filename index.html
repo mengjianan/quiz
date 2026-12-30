@@ -1772,7 +1772,7 @@ async function exams() {
   $("#main").innerHTML = html;
 }
 // ================= 职业底层架构 =================
-const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "", remoteMsg: "", remoteBusy: false };
+const CAR_ST = { tab: "chain", data: null, incomeRec: null, roleChain: "all", roleSort: "irr", roleQ: "", openRole: "", remoteMsg: "", remoteBusy: false, country: "all" };
 const CAR_TABS = [["chain", "交付链"], ["roles", "岗位筛选"], ["paths", "路径与费用"], ["income", "被动收入"], ["sites", "需求网站"], ["track", "行动追踪"], ["verdict", "结论"]];
 const CAR_AI_RANK = { "低": 1, "中": 2, "高": 3 };
 function carSt() {
@@ -1930,8 +1930,45 @@ function carPathsHtml() {
     </div>`;
   }
   h += `<div class="card" style="font-size:14px;line-height:1.65">${esc(d.feeVerdict)}</div>`;
+  const cs = d.countries || [];
+  if (cs.length) {
+    const sel = CAR_ST.country || "all";
+    const list = sel === "all" ? cs : cs.filter(c => c.id === sel);
+    h += `<h2 style="margin:18px 16px 0;font-size:16px">国家与院校申请（含优缺点）</h2>
+      <div class="card muted" style="font-size:12px;line-height:1.6">${esc(d.countriesNote || "")}</div>
+      <div class="card" style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn ghost" style="padding:5px 10px;font-size:12px${sel === "all" ? ";border-color:var(--acc);color:var(--acc)" : ""}" onclick="carSetCountry('all')">全部（${cs.length}）</button>
+        ${cs.map(c => `<button class="btn ghost" style="padding:5px 10px;font-size:12px${sel === c.id ? ";border-color:var(--acc);color:var(--acc)" : ""}" onclick="carSetCountry('${esc(c.id)}')">${esc(c.name)}</button>`).join("")}
+      </div>`;
+    for (const c of list) {
+      h += `<div class="card">
+        <b style="font-size:16px">${esc(c.name)}</b>
+        <div style="margin-top:8px;font-size:13px;line-height:1.6">
+          <div><b>费用</b>：${esc(c.tuition)}</div>
+          <div style="margin-top:4px"><b>优点</b>：${c.pros.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>
+          <div style="margin-top:4px"><b>缺点</b>：${c.cons.map(x => `<span class="pill">${esc(x)}</span>`).join("")}</div>
+          <div style="margin-top:4px"><b>工签/移民</b>：${esc(c.work)}</div>
+        </div>
+      </div>`;
+      for (const p of c.programs) {
+        h += `<div class="card" style="margin-left:12px">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap">
+            <div style="flex:1"><b>${esc(p.school)}</b> · ${esc(p.program)}</div>
+            <button class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="window.open('${esc(p.url)}','_blank','noopener')">招生页 ↗</button>
+          </div>
+          <div style="margin-top:6px;font-size:13px;line-height:1.6">
+            <div><b>学制</b>：${esc(p.duration)} · <b>学费</b>：${esc(p.tuition)}</div>
+            <div><b>申请要求</b>：${esc(p.req)}</div>
+            <div><b>申请材料</b>：${esc(p.materials)}</div>
+            <div><b>申请时间</b>：${esc(p.deadline)}</div>
+          </div>
+        </div>`;
+      }
+    }
+  }
   return h;
 }
+function carSetCountry(id) { CAR_ST.country = id; paintCareer(); }
 function carIncomeHtml() {
   const st = carSt();
   const rec = CAR_ST.incomeRec;
